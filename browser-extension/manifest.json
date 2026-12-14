@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Volumizer Werbe-Signal",
+  "version": "0.1.0",
+  "description": "Erkennt Werbung auf YouTube, Prime Video und Netflix und meldet sie an die Volumizer-Mac-App (localhost), die dann leiser regelt.",
+  "permissions": ["storage", "webRequest"],
+  "host_permissions": [
+    "http://127.0.0.1:47823/*",
+    "*://*.youtube.com/*",
+    "*://*.primevideo.com/*",
+    "*://*.amazon.de/*",
+    "*://*.amazon.com/*",
+    "*://*.amazon.co.uk/*",
+    "*://*.netflix.com/*",
+    "*://*.doubleclick.net/*",
+    "*://*.googlesyndication.com/*",
+    "*://*.amazon-adsystem.com/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://*.primevideo.com/*",
+        "*://*.amazon.de/*",
+        "*://*.amazon.com/*",
+        "*://*.amazon.co.uk/*",
+        "*://*.netflix.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": { "default_popup": "popup.html", "default_title": "Volumizer Werbe-Signal" }
+}

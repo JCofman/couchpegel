@@ -1,0 +1,422 @@
+import Foundation
+import SwiftUI
+
+// `Preset` steht in Shared/RemoteProtocol.swift und wird auch von der iPhone-App genutzt.
+
+@MainActor
+final class AppModel: ObservableObject {
+    private let engine = AudioEngine()
+    private let remote = RemoteServer()
+    private let defaults = UserDefaults.standard
+    private let macName = AudioSystem.computerName()
+
+    // Status
+    @Published private(set) var isRunning = false
+    @Published private(set) var errorMessage: String?
+    @Published private(set) var outputDevice = ""
+    @Published private(set) var apps: [AudioApp] = []
+    @Published private(set) var remoteClients = 0
+    @Published var selectedSourceID: String = "system" {
+        didSet {
+            frames.setSource(bundleID: selectedSourceID == "system" ? nil : selectedSourceID)
+            if isRunning { restart() }
+        }
+    }
+
+    // Regler (werden gespeichert)
+    @Published var processingOn: Bool { didSet { push() } }
+    @Published var dialogBoost: Double { didSet { push() } }
+    @Published var nightMode: Double { didSet { push() } }
+    @Published var levelerOn: Bool { didSet { push() } }
+    @Published var adDuck: Double { didSet { push() } }
+    @Published var outputGain: Double { didSet { push() } }
+    @Published var sceneDetection: Bool { didSet { push() } }
+    /// Kernfunktion: Werbung stumm schalten und danach wieder einschalten.
+    @Published var adMute: Bool { didSet { push() } }
+    /// Debug/Experimente (laya, Transparent-Modus, Feinregler). Aus = schlankes Menü.
+    @Published var debugMode: Bool {
+        didSet {
+            defaults.set(debugMode, forKey: "debugMode")
+            if !debugMode { layaOn = false; transparentMode = false; processingOn = true }
+        }
+    }
+    /// Werbung ist gerade erkannt und der Ton stumm.
+    var adMutedNow: Bool { isRunning && meters.adMuted > 0.5 }
+
+    // laya-Experiment (nur Anzeige)
+    @Published var layaOn: Bool { didSet { defaults.set(layaOn, forKey: "layaOn"); updateLaya() } }
+    @Published var layaImageOn: Bool { didSet { defaults.set(layaImageOn, forKey: "layaImageOn"); updateLaya() } }
+    @Published private(set) var layaStatus = ""
+    @Published private(set) var layaResult: LayaResult?
+    private let laya = LayaClient()
+    private let frames = FrameGrabber()
+
+    // Browser-Erweiterung: meldet Werbung auf YouTube / Prime Video / Netflix
+    @Published var browserAdOn: Bool { didSet { defaults.set(browserAdOn, forKey: "browserAdOn"); updateBrowserAd() } }
+    @Published var browserAdDuck: Double { didSet { defaults.set(browserAdDuck, forKey: "browserAdDuck"); pushBrowserAd() } }
+    @Published private(set) var browserTabs: [BrowserTabState] = []
+    @Published private(set) var browserServerUp = false
+    private let browserServer = BrowserAdServer()
+    private var browserTimer: Timer?
+    /// Tabs gelten als weg, wenn 6 s kein Lebenszeichen kam.
+    var liveBrowserTabs: [BrowserTabState] { browserTabs.filter { Date().timeIntervalSince($0.lastSeen) < 6 } }
+    var browserAdActive: Bool { browserAdOn && liveBrowserTabs.contains { $0.ad } }
+    var browserAdSummary: String {
+        guard browserAdOn else { return "aus" }
+        guard browserServerUp else { return "Server startet …" }
+        let live = liveBrowserTabs
+        if let t = live.first(where: \.ad) { return "\(t.site): \(t.reason)" }
+        if live.isEmpty { return "keine Erweiterung verbunden" }
+        return live.map(\.site).joined(separator: ", ") + " – kein Ad"
+    }
+
+    /// Transparent-Modus (Debug): Menü bleibt offen und zeigt Original und Angepasst nebeneinander.
+    /// Der Ton bleibt dabei bearbeitet (A/B wird ausgeblendet).
+    @Published var transparentMode = false {
+        didSet {
+            guard transparentMode != oldValue else { return }
+            if transparentMode {
+                processingOn = true
+                transparent.start()
+            } else {
+                transparent.stop()
+            }
+            defaults.set(transparentMode, forKey: "transparentMode")
+            onTransparentChange?(transparentMode)
+        }
+    }
+    lazy var transparent = TransparentModel(ring: engine.shared.meterRing)
+    /// Werbe-Erkennung: Wiederholung (Fingerabdruck), Pause vor Werbung, Medien-Infos (AdDetector.swift)
+    lazy var ads = AdDetectionModel(shared: engine.shared)
+    /// Die Menüleisten-Steuerung hält das Menü offen, solange der Modus an ist.
+    var onTransparentChange: ((Bool) -> Void)?
+    var targetDB: Double { Double(engine.shared.params.pointee.targetDB) }
+
+    var activePreset: Preset? {
+        Preset.matching(dialogBoost: dialogBoost, nightMode: nightMode, adDuck: adDuck, levelerOn: levelerOn)
+    }
+
+    // Pegelanzeige
+    @Published private(set) var meters = DSPMeters()
+    private var meterTimer: Timer?
+    private var remoteTimer: Timer?
+
+    init() {
+        let d = UserDefaults.standard
+        d.register(defaults: [
+            "processingOn": true, "dialogBoost": 4.0, "nightMode": 0.6,
+            "levelerOn": true, "adDuck": 6.0, "outputGain": 0.0,
+            "sceneDetection": true, "layaOn": false, "layaImageOn": false,
+            "browserAdOn": true, "browserAdDuck": 15.0,
+            "adMute": true, "debugMode": false
+        ])
+        processingOn = d.bool(forKey: "processingOn")
+        dialogBoost = d.double(forKey: "dialogBoost")
+        nightMode = d.double(forKey: "nightMode")
+        levelerOn = d.bool(forKey: "levelerOn")
+        adDuck = d.double(forKey: "adDuck")
+        outputGain = d.double(forKey: "outputGain")
+        sceneDetection = d.bool(forKey: "sceneDetection")
+        adMute = d.bool(forKey: "adMute")
+        debugMode = d.bool(forKey: "debugMode")
+        // Experimente laufen nur im Debug-Modus
+        layaOn = d.bool(forKey: "debugMode") && d.bool(forKey: "layaOn")
+        layaImageOn = d.bool(forKey: "layaImageOn")
+        browserAdOn = d.bool(forKey: "browserAdOn")
+        browserAdDuck = d.double(forKey: "browserAdDuck")
+        push()
+        setUpLaya()
+        setUpBrowserAd()
+        _ = ads
+
+        engine.onStateChange = { [weak self] error in
+            Task { @MainActor in self?.engineChanged(error) }
+        }
+        refreshApps()
+        setUpRemote()
+
+        // Debug-Startoptionen: `open build/Volumizer.app --args --autostart --snapshot /tmp/t.png`
+        if CommandLine.arguments.contains("--autostart") {
+            DispatchQueue.main.async { [weak self] in self?.start() }
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
+            let path = CommandLine.arguments[i + 1]
+            debugMode = true
+            transparentMode = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.snapshotTransparent(to: path) }
+        }
+    }
+
+    // MARK: Steuerung
+
+    func toggleRunning() {
+        isRunning ? stop() : start()
+    }
+
+    func start() {
+        do {
+            try engine.start(source: currentSource())
+            isRunning = true
+            errorMessage = nil
+            outputDevice = engine.outputDeviceName
+            startMeters()
+            ads.engineDidChange(running: true)
+        } catch {
+            isRunning = false
+            errorMessage = error.localizedDescription
+        }
+        broadcastState()
+    }
+
+    func stop() {
+        engine.stop()
+        isRunning = false
+        meterTimer?.invalidate()
+        meterTimer = nil
+        meters = DSPMeters()
+        ads.engineDidChange(running: false)
+        broadcastState()
+    }
+
+    func refreshApps() {
+        apps = AudioProcessList.current()
+    }
+
+    func apply(_ preset: Preset) {
+        processingOn = true
+        levelerOn = true
+        dialogBoost = preset.dialogBoost
+        nightMode = preset.nightMode
+        adDuck = preset.adDuck
+    }
+
+    /// Debug: Transparent-Anzeige als PNG speichern (ohne Bildschirmaufnahme-Berechtigung).
+    func snapshotTransparent(to path: String) {
+        let r = ImageRenderer(content: VStack(alignment: .leading, spacing: 8) {
+                TransparentPanel(app: self, model: transparent)
+                AdDetectionPanel(ads: ads, running: isRunning, levelerOn: levelerOn)
+            }
+            .frame(width: 528).padding(16).background(Color(nsColor: .windowBackgroundColor)))
+        r.scale = 2
+        guard let img = r.nsImage, let tiff = img.tiffRepresentation,
+              let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
+        try? png.write(to: URL(fileURLWithPath: path))
+    }
+
+    // MARK: laya-Experiment
+
+    private func setUpLaya() {
+        laya.onStatus = { [weak self] s in MainActor.assumeIsolated { self?.layaStatus = s } }
+        laya.onResult = { [weak self] r in MainActor.assumeIsolated { self?.layaResult = r } }
+        laya.frames = frames
+        updateLaya()
+    }
+
+    private func updateLaya() {
+        if layaOn {
+            let client = laya
+            engine.setSceneSampleTap { ptr, n, sr, scene in client.feed(ptr, count: n, sampleRate: sr, scene: scene) }
+            laya.start()
+            if layaImageOn { frames.start() } else { frames.stop() }
+        } else {
+            engine.setSceneSampleTap(nil)
+            laya.stop()
+            frames.stop()
+            layaStatus = ""
+            layaResult = nil
+        }
+    }
+
+    // MARK: Browser-Erweiterung
+
+    private func setUpBrowserAd() {
+        browserServer.onReport = { [weak self] r in MainActor.assumeIsolated { self?.receive(r) } }
+        browserServer.statusJSON = { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return "{}" }
+                let tabs = self.liveBrowserTabs.map {
+                    "{\"tab\":\"\($0.tab)\",\"site\":\"\($0.site)\",\"ad\":\($0.ad)}"
+                }.joined(separator: ",")
+                return "{\"enabled\":\(self.browserAdOn),\"adActive\":\(self.browserAdActive),\"duckDB\":\(self.browserAdDuck),\"tabs\":[\(tabs)]}"
+            }
+        }
+        updateBrowserAd()
+    }
+
+    private func updateBrowserAd() {
+        if browserAdOn {
+            browserServer.start()
+            if browserTimer == nil {
+                let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+                    Task { @MainActor in self?.browserTick() }
+                }
+                RunLoop.main.add(t, forMode: .common)
+                browserTimer = t
+            }
+        } else {
+            browserServer.stop()
+            browserTimer?.invalidate(); browserTimer = nil
+            browserTabs = []
+            browserServerUp = false
+        }
+        pushBrowserAd()
+    }
+
+    private func receive(_ r: BrowserAdReport) {
+        guard browserAdOn else { return }
+        let now = Date()
+        if let i = browserTabs.firstIndex(where: { $0.tab == r.tab }) {
+            let was = browserTabs[i].ad
+            browserTabs[i].site = r.site
+            browserTabs[i].ad = r.ad
+            browserTabs[i].reason = r.reason ?? ""
+            browserTabs[i].title = r.title ?? ""
+            browserTabs[i].lastSeen = now
+            if r.ad && !was { browserTabs[i].adSince = now }
+            if !r.ad { browserTabs[i].adSince = nil }
+        } else {
+            browserTabs.append(BrowserTabState(tab: r.tab, site: r.site, ad: r.ad, reason: r.reason ?? "",
+                                               title: r.title ?? "", lastSeen: now, adSince: r.ad ? now : nil))
+        }
+        pushBrowserAd()
+    }
+
+    private func browserTick() {
+        browserServerUp = browserServer.listening
+        browserTabs.removeAll { Date().timeIntervalSince($0.lastSeen) > 30 }
+        pushBrowserAd()
+    }
+
+    private func pushBrowserAd() {
+        let p = engine.shared.params
+        p.pointee.browserAd = browserAdActive ? 1 : 0
+        p.pointee.browserAdDuckDB = Float(browserAdDuck)
+        objectWillChange.send()
+    }
+
+    // MARK: Fernbedienung (iPhone)
+
+    private func setUpRemote() {
+        remote.onCommand = { [weak self] command in
+            MainActor.assumeIsolated { self?.handle(command) }
+        }
+        remote.onClientsChanged = { [weak self] count in
+            MainActor.assumeIsolated { self?.remoteClients = count }
+        }
+        remote.onClientReady = { [weak self] in
+            MainActor.assumeIsolated { self?.broadcastState() }
+        }
+        remote.start(name: macName)
+
+        // Pegel und Mac-Lautstärke 4× pro Sekunde an verbundene iPhones schicken
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.remoteClients > 0 else { return }
+                self.broadcastState()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        remoteTimer = timer
+    }
+
+    private func handle(_ command: RemoteCommand) {
+        if let preset = command.preset { apply(preset) }
+        if let v = command.processingOn { processingOn = v }
+        if let v = command.dialogBoost { dialogBoost = min(max(v, 0), 10) }
+        if let v = command.nightMode { nightMode = min(max(v, 0), 1) }
+        if let v = command.levelerOn { levelerOn = v }
+        if let v = command.adDuck { adDuck = min(max(v, 0), 15) }
+        if let v = command.outputGain { outputGain = min(max(v, -12), 6) }
+        if let v = command.systemVolume { AudioSystem.setSystemVolume(v) }
+        if let run = command.running, run != isRunning { run ? start() : stop() }
+        broadcastState()
+    }
+
+    private func broadcastState() {
+        guard remoteClients > 0 else { return }
+        let m = engine.shared.meters.pointee
+        let sourceName = selectedSourceID == "system"
+            ? "Gesamter Mac-Ton"
+            : (apps.first { $0.id == selectedSourceID }?.name ?? selectedSourceID)
+
+        var state = RemoteState()
+        state.macName = macName
+        state.isRunning = isRunning
+        state.processingOn = processingOn
+        state.dialogBoost = dialogBoost
+        state.nightMode = nightMode
+        state.levelerOn = levelerOn
+        state.adDuck = adDuck
+        state.outputGain = outputGain
+        state.systemVolume = AudioSystem.systemVolume()
+        state.activePreset = activePreset
+        state.sourceName = sourceName
+        state.outputDevice = isRunning ? outputDevice : AudioSystem.deviceName((try? AudioSystem.defaultOutputDevice()) ?? .unknown)
+        state.errorMessage = errorMessage
+        state.inputDB = isRunning ? m.inputDB : -100
+        state.outputDB = isRunning ? m.outputDB : -100
+        state.compressionDB = isRunning ? m.compressionDB : 0
+        state.levelerDB = isRunning ? m.levelerDB : 0
+        state.loudSegment = isRunning && m.loudSegment > 0.5
+        remote.broadcast(state)
+    }
+
+    // MARK: Intern
+
+    private func currentSource() throws -> AudioSource {
+        guard selectedSourceID != "system" else { return .wholeSystem }
+        refreshApps()                                    // Prozess-IDs ändern sich (z. B. neuer Tab)
+        guard let app = apps.first(where: { $0.id == selectedSourceID }) else {
+            throw VolumizerError("Die gewählte App spielt gerade keinen Ton. Starte erst das Video, dann Volumizer.")
+        }
+        return .app(app)
+    }
+
+    private func restart() {
+        stop()
+        start()
+    }
+
+    private func engineChanged(_ error: Error?) {
+        if let error {
+            stop()
+            errorMessage = error.localizedDescription
+        } else {
+            outputDevice = engine.outputDeviceName
+        }
+        broadcastState()
+    }
+
+    private func push() {
+        let p = engine.shared.params
+        p.pointee.processingOn = processingOn ? 1 : 0
+        p.pointee.dialogBoostDB = Float(dialogBoost)
+        p.pointee.nightMode = Float(nightMode)
+        p.pointee.levelerOn = levelerOn ? 1 : 0
+        p.pointee.adDuckDB = Float(adDuck)
+        p.pointee.outputGainDB = Float(outputGain)
+        p.pointee.sceneOn = sceneDetection ? 1 : 0
+        p.pointee.adMuteOn = adMute ? 1 : 0
+
+        defaults.set(processingOn, forKey: "processingOn")
+        defaults.set(dialogBoost, forKey: "dialogBoost")
+        defaults.set(nightMode, forKey: "nightMode")
+        defaults.set(levelerOn, forKey: "levelerOn")
+        defaults.set(adDuck, forKey: "adDuck")
+        defaults.set(outputGain, forKey: "outputGain")
+        defaults.set(sceneDetection, forKey: "sceneDetection")
+        defaults.set(adMute, forKey: "adMute")
+    }
+
+    private func startMeters() {
+        meterTimer?.invalidate()
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.meters = self.engine.shared.meters.pointee
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)       // läuft auch, während das Menü offen ist
+        meterTimer = timer
+    }
+}

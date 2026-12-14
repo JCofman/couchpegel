@@ -1,0 +1,62 @@
+name: Volumizer
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    macOS: "14.2"
+    iOS: "17.0"
+targets:
+  # Mac-App (Menüleiste): greift den Ton ab und bearbeitet ihn
+  Volumizer:
+    type: application
+    platform: macOS
+    sources:
+      - path: Volumizer
+      - path: Shared
+    info:
+      path: Volumizer/Info.plist
+      properties:
+        CFBundleDisplayName: Volumizer
+        LSUIElement: true
+        LSMinimumSystemVersion: "14.2"
+        NSAudioCaptureUsageDescription: "Volumizer gleicht den Ton von Filmen und Serien aus: Dialoge lauter, Explosionen und Werbung leiser."
+        NSLocalNetworkUsageDescription: "Damit du Volumizer mit der iPhone-App fernsteuern kannst."
+        NSBonjourServices: ["_volumizer._tcp"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.volumizer
+        MARKETING_VERSION: "0.2"
+        CURRENT_PROJECT_VERSION: "2"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: NO
+        GENERATE_INFOPLIST_FILE: NO
+
+  # iPhone-/iPad-App: Fernbedienung
+  VolumizerRemote:
+    type: application
+    platform: iOS
+    sources:
+      - path: VolumizerRemote
+      - path: Shared
+    info:
+      path: VolumizerRemote/Info.plist
+      properties:
+        CFBundleDisplayName: Volumizer
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSLocalNetworkUsageDescription: "Volumizer sucht deinen Mac im WLAN, damit du den Ton fernsteuern kannst."
+        NSBonjourServices: ["_volumizer._tcp"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.volumizer.remote
+        MARKETING_VERSION: "0.2"
+        CURRENT_PROJECT_VERSION: "2"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        # Für das echte iPhone: hier deine Team-ID eintragen oder in Xcode unter
+        # Signing & Capabilities dein Apple-Konto auswählen.
+        DEVELOPMENT_TEAM: ""
