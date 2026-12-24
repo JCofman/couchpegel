@@ -1,0 +1,43 @@
+#!/bin/zsh
+# Command installed by Homebrew. Puts the app into ~/Applications, signs it on this Mac and opens it.
+# The signature stays the same across updates, so macOS keeps the permissions.
+set -euo pipefail
+LIBEXEC="@LIBEXEC@"
+APP="$HOME/Applications/Couchpegel.app"
+EXTENSION="$HOME/Applications/Couchpegel Chrome Extension"
+ID="io.github.jcofman.couchpegel"
+
+quit_app() {
+  pgrep -qf "^$APP/Contents/MacOS/" || return 0
+  osascript -e "tell application id \"$ID\" to quit" >/dev/null 2>&1 || true
+  for _ in {1..20}; do pgrep -qf "^$APP/Contents/MacOS/" || return 0; sleep 0.25; done
+  echo "Please quit Couchpegel and run this command again." >&2; exit 1
+}
+
+case "${1:-}" in
+  "") ;;
+  --version) cat "$LIBEXEC/VERSION"; exit ;;
+  uninstall)
+    quit_app
+    rm -rf "$APP" "$EXTENSION"
+    echo "Removed Couchpegel from ~/Applications. Now run: brew uninstall couchpegel"
+    echo "Also remove the extension in Chrome under chrome://extensions."
+    exit ;;
+  *) echo "Usage: couchpegel [uninstall | --version]"; exit 1 ;;
+esac
+
+stamp=$(cd "$LIBEXEC/Couchpegel.app" && find . -type f -print0 | sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
+if [[ "$(cat "$APP/Contents/Resources/source.sha256" 2>/dev/null)" != "$stamp" ]]; then
+  quit_app
+  mkdir -p "$HOME/Applications"
+  new="$HOME/Applications/.Couchpegel-new.app"
+  rm -rf "$new"
+  cp -R "$LIBEXEC/Couchpegel.app" "$new"
+  chmod -R u+w "$new"
+  echo "$stamp" > "$new/Contents/Resources/source.sha256"
+  "$LIBEXEC/sign-mac.sh" "$new"
+  rm -rf "$APP"
+  mv "$new" "$APP"
+  echo "Couchpegel $(cat "$LIBEXEC/VERSION") is in ~/Applications."
+fi
+[[ -n "${COUCHPEGEL_NO_OPEN:-}" ]] || open "$APP"

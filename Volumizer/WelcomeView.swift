@@ -29,7 +29,7 @@ struct WelcomeView: View {
                 NoticeBox(icon: "exclamationmark.triangle.fill", color: .red, text: error)
             }
             step(2, L("Werbung stumm schalten"), done: !model.liveBrowserTabs.isEmpty,
-                 L("Dafür braucht Chrome eine kleine Erweiterung. Öffne in Chrome chrome://extensions, schalte oben rechts den Entwicklermodus ein, klicke auf „Entpackte Erweiterung laden“ und wähle den Ordner „browser-extension“. Öffne dann Netflix, Prime Video oder YouTube.")) {
+                 L("Dafür braucht Chrome eine kleine Erweiterung. Öffne in Chrome chrome://extensions, schalte oben rechts den Entwicklermodus ein, klicke auf „Entpackte Erweiterung laden“ und wähle den Ordner, den „Ordner zeigen“ öffnet. Öffne dann Netflix, Prime Video oder YouTube.")) {
                 if model.liveBrowserTabs.isEmpty {
                     Button(L("Adresse kopieren")) {
                         NSPasteboard.general.clearContents()

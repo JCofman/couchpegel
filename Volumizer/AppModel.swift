@@ -81,15 +81,36 @@ final class AppModel: ObservableObject {
         NSApp.terminate(nil)
     }
 
-    /// Ordner der Chrome-Erweiterung (liegt neben build/ im Projekt).
+    /// Ordner der Chrome-Erweiterung: im Projekt der Ordner selbst, sonst eine Kopie aus der App.
+    /// Chrome kann keinen Ordner innerhalb einer App auswählen, darum liegt sie sichtbar in ~/Applications.
     var browserExtensionFolder: URL? {
-        let url = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("browser-extension")
-        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+        let build = Bundle.main.bundleURL.deletingLastPathComponent()
+        let project = build.deletingLastPathComponent().appendingPathComponent("browser-extension")
+        if build.lastPathComponent == "build", FileManager.default.fileExists(atPath: project.path) { return project }
+        return Self.bundledExtension == nil ? nil : Self.extensionCopy
+    }
+
+    private static let extensionCopy = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Applications/Couchpegel Chrome Extension")
+    private static var bundledExtension: URL? {
+        Bundle.main.url(forResource: "browser-extension", withExtension: nil)
+    }
+
+    /// Kopiert die Erweiterung aus der App, wenn sie fehlt oder zu einer anderen Version gehört.
+    private func updateExtensionCopy() {
+        guard let source = Self.bundledExtension else { return }
+        let fm = FileManager.default, copy = Self.extensionCopy
+        let manifest = { (u: URL) in try? Data(contentsOf: u.appendingPathComponent("manifest.json")) }
+        if fm.fileExists(atPath: copy.path), manifest(copy) == manifest(source) { return }
+        try? fm.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? fm.removeItem(at: copy)
+        try? fm.copyItem(at: source, to: copy)
     }
 
     func showBrowserExtensionFolder() {
-        if let url = browserExtensionFolder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        guard let url = browserExtensionFolder else { return }
+        if url == Self.extensionCopy { updateExtensionCopy() }
+        NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
     // laya-Experiment (nur Anzeige)
@@ -190,6 +211,10 @@ final class AppModel: ObservableObject {
         setUpLaya()
         setUpBrowserAd()
         _ = ads
+        // Nach einem Update die schon benutzte Kopie der Erweiterung mitziehen
+        if browserExtensionFolder == Self.extensionCopy, FileManager.default.fileExists(atPath: Self.extensionCopy.path) {
+            updateExtensionCopy()
+        }
 
         engine.onStateChange = { [weak self] error in
             Task { @MainActor in self?.engineChanged(error) }
