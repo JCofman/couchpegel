@@ -16,7 +16,7 @@ It does three things:
 
 Turn it on, start your film and leave the volume alone. It lives in the menu bar and works on the sound your Mac plays, whether that's Netflix, Prime Video, YouTube or a video player.
 
-> **Not ready for everyone yet.** There is no ready-made download, so for now you need to use Terminal once. Muting ads on Netflix and Prime Video still has to be confirmed on real ad breaks.
+> **Not ready for everyone yet.** macOS shows a warning the first time you open the app, and the Chrome extension has to be added by hand. Muting ads on Netflix and Prime Video still has to be confirmed on real ad breaks.
 
 <p>
   <img src="docs/images/menu.png" width="320" align="top" alt="The Couchpegel menu with the modes Film, Night and Dialogue only">
@@ -36,28 +36,26 @@ If the sound is muted and it isn't an ad, click **Not an ad – sound on** and i
 
 ## Installing it
 
-You need a Mac with Apple Silicon (M1 or newer) and macOS 14.2 or newer.
+You need a Mac with Apple Silicon (M1 or newer), macOS 14.2 or newer, and Google Chrome for muting ads.
 
-**1. Build the app.** Open Terminal and run these lines. If the first one opens a window, finish that installation before you continue.
+**1. Download the app.** Get `Couchpegel-….zip` from the [latest release](https://github.com/JCofman/couchpegel/releases/latest). Double-click it if it isn't unpacked yet, then drag **Couchpegel** into your Applications folder.
 
-```bash
-xcode-select --install
-```
+**2. Open it the first time.** Couchpegel isn't checked by Apple yet, because that needs a paid developer account. macOS therefore blocks it once:
 
-```bash
-git clone https://github.com/JCofman/couchpegel.git
-```
+1. Double-click Couchpegel. macOS says it can't verify the app. Click **Done**, not “Move to Trash”.
+2. Open System Settings → Privacy & Security and scroll down to Security.
+3. Click **Open Anyway** next to the message about Couchpegel and confirm. The button is only there for about an hour after your first try.
 
-```bash
-cd couchpegel && ./build-mac.sh && open build/Couchpegel.app
-```
+Only do this if you trust this project. You can also read the code and [build the app yourself](docs/DEVELOPMENT.md#build-it-yourself).
 
-**2. Follow the welcome screen.** It opens from the menu bar on the first start and has two steps:
+**3. Follow the welcome screen.** It opens from the menu bar and has two steps:
 
 - **Allow the sound:** macOS asks whether Couchpegel may record system audio. It needs this to adjust the sound.
-- **Mute ads:** add the small Chrome extension. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the `browser-extension` folder. Then open Netflix, Prime Video or YouTube. Without the extension, Couchpegel only mutes ads it has already learned, so new ones stay audible.
+- **Mute ads:** add the small Chrome extension, which comes with the app. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the folder that **Show folder** opens. Then open Netflix, Prime Video or YouTube. Without the extension, Couchpegel only mutes ads it has already learned, so new ones stay audible.
 
 The app is in English or German, depending on your Mac's language.
+
+**Updating:** Couchpegel doesn't update itself. Quit it, download the new version and replace the old one in Applications. After opening it, click the reload arrow on the extension under `chrome://extensions`.
 
 ## Something not working?
 

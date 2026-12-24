@@ -25,6 +25,27 @@ The icons are drawn in code. After changing them, run `./tools/make-icons.sh`. I
 
 The app used to be called Volumizer. The source folder, the bundle identifier, the signing certificate and the folders for logs and learned ads still use that name, so permissions, settings and learned ads are kept.
 
+## Build it yourself
+
+You need the Xcode Command Line Tools (`xcode-select --install`).
+
+```bash
+git clone https://github.com/JCofman/couchpegel.git
+cd couchpegel && ./build-mac.sh && open build/Couchpegel.app
+```
+
+An app you build yourself opens without the macOS warning.
+
+## Making a release
+
+1. Set the new version in `VERSION` and `project.yml`, and commit.
+2. Run `packaging/make-release.sh`. It builds the last commit and puts the app, the Chrome extension and their checksums into `build/release/`.
+3. Attach these files to a GitHub release with the tag `v<version>`.
+
+Always build releases on the same Mac. The downloads are signed with its certificate, and macOS ties the user's permissions to it. Released apps use the identifier `io.github.jcofman.couchpegel`; local builds keep the old one.
+
+`packaging/couchpegel.rb` is a Homebrew formula for a separate tap. It is tested but not published. It needs the checksum of the release's source archive in place of `@SHA256@`.
+
 ## Signing
 
 The first build creates a self-signed certificate in its own keychain (`~/.config/volumizer-signing`). macOS ties permissions to the signature, so this keeps them valid when you rebuild.
