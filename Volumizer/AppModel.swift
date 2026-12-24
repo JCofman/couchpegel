@@ -361,13 +361,12 @@ final class AppModel: ObservableObject {
             browserTabs[i].site = r.site
             browserTabs[i].ad = r.ad
             browserTabs[i].reason = r.reason ?? ""
-            browserTabs[i].title = r.title ?? ""
             browserTabs[i].lastSeen = now
             if r.ad && !was { browserTabs[i].adSince = now }
             if !r.ad { browserTabs[i].adSince = nil }
         } else {
             browserTabs.append(BrowserTabState(tab: r.tab, site: r.site, ad: r.ad, reason: r.reason ?? "",
-                                               title: r.title ?? "", lastSeen: now, adSince: r.ad ? now : nil))
+                                               lastSeen: now, adSince: r.ad ? now : nil))
         }
         if let i = browserTabs.firstIndex(where: { $0.tab == r.tab }) {
             browserTabs[i].noAdCertain = !r.ad && r.playing == true && r.trusted == true

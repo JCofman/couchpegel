@@ -7,7 +7,6 @@ struct BrowserAdReport: Decodable {
     var site: String         // youtube, primevideo, netflix
     var ad: Bool
     var reason: String?      // welcher Hinweis gegriffen hat (z. B. ".ad-showing")
-    var title: String?
     var playing: Bool?       // läuft im Tab gerade ein Video?
     var trusted: Bool?       // Erkennung auf dieser Seite nachweislich zuverlässig
 
@@ -15,7 +14,7 @@ struct BrowserAdReport: Decodable {
     var valid: Bool {
         (1...20).contains(tab.count) && tab.allSatisfy { $0.isASCII && $0.isNumber }
             && ["youtube", "primevideo", "netflix"].contains(site)
-            && (reason?.count ?? 0) <= 200 && (title?.count ?? 0) <= 200
+            && (reason?.count ?? 0) <= 200
     }
 }
 
@@ -25,7 +24,6 @@ struct BrowserTabState: Identifiable {
     var site: String
     var ad: Bool
     var reason: String
-    var title: String
     var lastSeen: Date
     var adSince: Date?
     var noAdCertain = false  // Video läuft, verlässlich ohne Werbung

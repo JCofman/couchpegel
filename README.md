@@ -69,7 +69,7 @@ The app is in English or German, depending on your Mac's language.
 
 Couchpegel has no account, no analytics and no server of its own.
 
-- **Audio** is processed live on your Mac and not recorded. To recognize repeated ads, the app stores acoustic fingerprints (hashes, not audio) in `~/Library/Application Support/Volumizer/`.
+- **Audio** is processed live on your Mac and not recorded. To recognize repeated ads, the app stores acoustic fingerprints (hashes, not audio) of what plays while it is on, in `~/Library/Application Support/Volumizer/`. Those not recognized as ads are deleted after about three weeks.
 - **A log** of mute decisions, without film titles, is kept in `~/Library/Logs/Volumizer/entscheidungen.log`.
 - **The Chrome extension** sends the site and the ad state only to the app on `127.0.0.1:47823`. Websites cannot use that address.
 - **Now-playing information** from macOS is read as an extra hint for ads.
