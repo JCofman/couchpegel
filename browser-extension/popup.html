@@ -2,7 +2,9 @@
 <html><head><meta charset="utf-8">
 <style>
   body { font: 13px -apple-system, system-ui, sans-serif; width: 280px; margin: 12px; }
-  h1 { font-size: 14px; margin: 0 0 8px; }
+  header { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; }
+  h1 { font-size: 14px; margin: 0; }
+  input { accent-color: #1f5fd6; }
   .row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #aaa; }
   .ok { background: #2f9e44; } .bad { background: #e03131; } .ad { background: #d6336c; }
@@ -10,7 +12,7 @@
   code { font-size: 11px; }
 </style></head>
 <body>
-  <h1 data-i18n="name">Volumizer Werbe-Signal</h1>
+  <header><img src="icons/icon-48.png" width="28" height="28" alt=""><h1 data-i18n="name">Volumizer Werbe-Signal</h1></header>
   <label class="row"><input type="checkbox" id="enabled"> <span data-i18n="report">Werbung an Volumizer melden</span></label>
   <div class="row"><span class="dot" id="appDot"></span><span id="app">…</span></div>
   <div id="tabs"></div>

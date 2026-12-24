@@ -15,6 +15,7 @@ targets:
       path: Volumizer/Info.plist
       properties:
         CFBundleDisplayName: Volumizer
+        CFBundleIconFile: AppIcon
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, de]
         LSUIElement: true

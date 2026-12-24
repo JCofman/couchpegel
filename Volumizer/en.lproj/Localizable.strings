@@ -1,4 +1,4 @@
-"Willkommen bei Volumizer" = "Welcome to Volumizer";
+"Zurücklehnen. Der Ton passt." = "Lean back. The sound is taken care of.";
 "Dialoge lauter, Action leiser, Werbung stumm. Einmal einrichten, dann einfach Filme schauen." = "Louder dialogue, quieter action, silent ads. Set it up once, then just watch your films.";
 "Ton erlauben" = "Allow the sound";
 "macOS fragt gleich, ob Volumizer den Ton des Macs aufnehmen darf. Das ist nötig, um ihn anzupassen. Es wird kein Ton gespeichert." = "macOS will ask whether Volumizer may record your Mac's audio. It needs this to adjust the sound. No audio is saved.";
@@ -11,9 +11,9 @@
 "Schritt 2 geht auch später." = "You can do step 2 later.";
 "Los geht’s" = "Let's go";
 "Aus – du hörst den Originalton" = "Off – you hear the original sound";
-"Werbung – Ton ist stumm" = "Ad – sound is muted";
+"Werbung stumm – gleich geht’s weiter" = "Ad muted – your film is next";
 "Vergleich: du hörst gerade den Originalton" = "Comparing: you hear the original sound";
-"An – Action leiser, Dialoge lauter" = "On – quieter action, louder dialogue";
+"An – lehn dich zurück" = "On – lean back";
 "Volumizer ein- oder ausschalten" = "Turn Volumizer on or off";
 "Einstellungen öffnen" = "Open Settings";
 "Neu starten" = "Restart";

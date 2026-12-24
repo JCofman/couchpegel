@@ -7,8 +7,9 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            BrandMark(size: 56)
             VStack(alignment: .leading, spacing: 4) {
-                Text(L("Willkommen bei Volumizer")).font(.headline)
+                Text(L("Zurücklehnen. Der Ton passt.")).font(.title2.bold())
                 Text(L("Dialoge lauter, Action leiser, Werbung stumm. Einmal einrichten, dann einfach Filme schauen."))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -57,7 +58,7 @@ struct WelcomeView: View {
                                      @ViewBuilder actions: () -> Actions) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: done ? "checkmark.circle.fill" : "\(n).circle")
-                .font(.title2).foregroundStyle(done ? Color.green : Color.accentColor)
+                .font(.title2).foregroundStyle(done ? Color.green : Brand.accent)
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.callout.bold())
                 Text(text).font(.caption).foregroundStyle(.secondary)

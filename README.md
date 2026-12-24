@@ -1,6 +1,8 @@
+<img src="docs/images/icon.png" width="96" alt="">
+
 # Volumizer
 
-**Film night without the remote in your hand.**
+**Lean back. The sound is taken care of.**
 
 You're on the sofa in the evening. The dialogue is so quiet that you turn it up. Then a shootout starts and it's far too loud, so you turn it down. Then the ads come on, louder than anything else.
 
@@ -21,7 +23,7 @@ Turn it on, start your film and leave the volume alone. It lives in the menu bar
 
 ## Using it
 
-1. Click the speaker icon in the menu bar and turn on the switch.
+1. Click the sofa icon in the menu bar and turn on the switch.
 2. Pick a mode:
    - **Film:** balanced, for normal volume
    - **Night:** action much quieter, dialogue clearly louder

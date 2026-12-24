@@ -181,7 +181,7 @@ struct TransparentPanel: View {
     @ObservedObject var model: TransparentModel
 
     private let inColor = Color.gray
-    private let outColor = Color.accentColor
+    private let outColor = Brand.accent
 
     var body: some View {
         let c = model.current

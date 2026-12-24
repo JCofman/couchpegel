@@ -26,6 +26,7 @@ struct MenuView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(width: width, height: min(size.height, maxHeight))
+        .tint(Brand.accent)
     }
 
     private var width: CGFloat { model.transparentMode ? 560 : 340 }
@@ -53,7 +54,8 @@ struct MenuView: View {
     // MARK: Kopf
 
     private var header: some View {
-        HStack {
+        HStack(spacing: 10) {
+            BrandMark()
             VStack(alignment: .leading, spacing: 2) {
                 Text("Volumizer").font(.headline)
                 Text(statusText)
@@ -69,9 +71,9 @@ struct MenuView: View {
 
     private var statusText: String {
         guard model.isRunning else { return L("Aus – du hörst den Originalton") }
-        if model.adMutedNow { return L("Werbung – Ton ist stumm") }
+        if model.adMutedNow { return L("Werbung stumm – gleich geht’s weiter") }
         if !model.processingOn { return L("Vergleich: du hörst gerade den Originalton") }
-        return L("An – Action leiser, Dialoge lauter")
+        return L("An – lehn dich zurück")
     }
 
     // MARK: Was du tun musst
@@ -109,9 +111,10 @@ struct MenuView: View {
                     Text(app.isPlaying ? "\(app.name)  ♪" : app.name).tag(app.id)
                 }
             }
+            .tint(.primary)
             .help(L("Welcher Ton bearbeitet wird. „Gesamter Mac-Ton“ funktioniert immer."))
             Button { model.refreshApps() } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(.borderless)
+                .buttonStyle(.borderless).tint(.secondary)
                 .help(L("App-Liste aktualisieren"))
         }
     }
@@ -127,6 +130,7 @@ struct MenuView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .labelsHidden().controlSize(.small)     // sonst ragt die Auswahl auf Englisch über den Menürand
             Text(modeText)
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -303,9 +307,10 @@ struct MenuView: View {
             }
             .toggleStyle(.button)
             .controlSize(.small)
+            .tint(.secondary)
             .help(L("Overlay über dem Video und Feinregler einblenden"))
             Button(L("Beenden")) { model.stop(); NSApp.terminate(nil) }
-                .buttonStyle(.borderless)
+                .buttonStyle(.borderless).tint(.secondary)
         }
     }
 
@@ -394,7 +399,7 @@ struct SceneRow: View {
         guard meters.sceneActive > 0.5 else { return (L("Hört zu …"), "waveform", .secondary) }
         if meters.sceneAction > 0.35 { return (L("Action – wird leiser gemacht"), "burst", .orange) }
         if meters.sceneSpeech > 0.4 && meters.sceneSpeech >= meters.sceneMusic {
-            return (L("Dialog – Stimmen werden lauter"), "person.wave.2", .accentColor)
+            return (L("Dialog – Stimmen werden lauter"), "person.wave.2", Brand.accent)
         }
         if meters.sceneMusic > 0.4 { return (L("Musik"), "music.note", .purple) }
         return (L("Ruhige Szene / Geräusche"), "waveform", .secondary)
@@ -438,7 +443,7 @@ struct LayaRow: View {
                     let ad = r.choice == "werbung"
                     Text(L(ad ? "Werbung %lld %%" : "Film (Werbung %lld %%)", Int(r.adProbability * 100)))
                         .font(.caption.bold())
-                        .foregroundStyle(ad ? (frame.adSure ? Color.orange : Color.yellow) : Color.accentColor)
+                        .foregroundStyle(ad ? (frame.adSure ? Color.orange : Color.yellow) : Brand.accent)
                     if r.abstain { Text(L("unsicher")).font(.caption2).foregroundStyle(.orange) }
                     Spacer()
                     Text("\(r.ms) ms").font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
@@ -482,7 +487,7 @@ struct MeterRow: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(.quaternary)
                     Capsule()
-                        .fill(db > -3 ? Color.orange : Color.accentColor)
+                        .fill(db > -3 ? Color.orange : Brand.accent)
                         .frame(width: geo.size.width * fraction)
                 }
             }

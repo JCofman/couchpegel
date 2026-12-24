@@ -36,11 +36,9 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
         // Symbol: aus / aktiv / Werbung stumm
         model.$isRunning.combineLatest(model.$meters.map { $0.adMuted > 0.5 }.removeDuplicates())
             .sink { [weak self] running, muted in
-                let name = !running ? "speaker.wave.2.circle"
-                    : (muted ? "speaker.slash.circle.fill" : "speaker.wave.2.circle.fill")
-                self?.statusItem.button?.image = NSImage(
-                    systemSymbolName: name,
-                    accessibilityDescription: muted ? L("Volumizer – Werbung stumm") : "Volumizer")
+                let icon = Brand.menuBarIcon(!running ? .off : (muted ? .adMuted : .on))
+                icon.accessibilityDescription = muted ? L("Volumizer – Werbung stumm") : "Volumizer"
+                self?.statusItem.button?.image = icon
             }
             .store(in: &cancellables)
 

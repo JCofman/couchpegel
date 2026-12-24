@@ -436,7 +436,7 @@ struct AdDetectionPanel: View {
     private func bar(_ v: Float, width: CGFloat) -> some View {
         ZStack(alignment: .leading) {
             Capsule().fill(.quaternary)
-            Capsule().fill(v >= 0.75 ? Color.orange : (v >= 0.4 ? Color.yellow : Color.accentColor))
+            Capsule().fill(v >= 0.75 ? Color.orange : (v >= 0.4 ? Color.yellow : Brand.accent))
                 .frame(width: width * CGFloat(min(max(v, 0), 1)))
         }
         .frame(width: width, height: 5)

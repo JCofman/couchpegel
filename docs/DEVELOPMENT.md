@@ -17,6 +17,9 @@ app or system sound → Process Tap (original is muted)
 | `Volumizer/AdDetector.swift` | Combines the audio hints for ads |
 | `Volumizer/BrowserAdServer.swift` | Receives the extension's ad signal |
 | `browser-extension/` | Chrome extension |
+| `Volumizer/Brand.swift` | Colors, app icon and menu bar icons |
+
+The icons are drawn in code. After changing them, run `./tools/make-icons.sh`. It rebuilds the app icon, the extension icons and the README logo.
 
 ## Signing
 

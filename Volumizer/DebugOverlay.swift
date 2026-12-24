@@ -108,7 +108,7 @@ struct DebugOverlayView: View {
             return Headline(text: L("Action → leiser"), icon: "burst.fill", color: .orange)
         }
         if m.loudDuckDB > 1 { return Headline(text: L("Plötzlich laut → leiser"), icon: "speaker.badge.exclamationmark", color: .orange) }
-        if m.effectiveBoostDB > 0.5 { return Headline(text: L("Dialog → lauter"), icon: "person.wave.2.fill", color: .accentColor) }
+        if m.effectiveBoostDB > 0.5 { return Headline(text: L("Dialog → lauter"), icon: "person.wave.2.fill", color: Brand.accent) }
         if m.musicDuckDB > 1 { return Headline(text: L("Musik → etwas leiser"), icon: "music.note", color: .purple) }
         return Headline(text: L("Nichts zu tun"), icon: "checkmark.circle", color: .green)
     }
@@ -137,7 +137,7 @@ struct DebugOverlayView: View {
                 section(L("Was erkannt wird"))
                 if model.sceneDetection {
                     if m.sceneActive > 0.5 {
-                        bar(L("Sprache"), m.sceneSpeech, .accentColor)
+                        bar(L("Sprache"), m.sceneSpeech, Brand.accent)
                         bar(L("Musik"), m.sceneMusic, .purple)
                         bar(L("Action"), m.sceneAction, .orange)
                     } else {
@@ -252,7 +252,7 @@ private struct OverlayMeter: View {
             Text(title).frame(width: 78, alignment: .leading).foregroundStyle(.secondary)
             ZStack(alignment: .leading) {
                 Capsule().fill(.quaternary)
-                Capsule().fill(db > -3 ? Color.orange : Color.accentColor)
+                Capsule().fill(db > -3 ? Color.orange : Brand.accent)
                     .frame(width: 140 * CGFloat(min(max((db + 60) / 60, 0), 1)))
             }
             .frame(width: 140, height: 5)
