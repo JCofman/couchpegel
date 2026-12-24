@@ -32,6 +32,8 @@ Turn it on, start your film and leave the volume alone. It lives in the menu bar
    - **Dialogue only:** voices as clear as possible
 3. Start your film.
 
+To switch it without leaving your film, choose a keyboard shortcut at **Shortcut to turn on/off** in the menu. It also works in fullscreen, and a short sign shows whether Couchpegel is now on or off.
+
 If the sound is muted and it isn't an ad, click **Not an ad – sound on** and it comes back at once. Turning Couchpegel off always gives you the original sound.
 
 ## Installing it

@@ -227,3 +227,15 @@
 "Zu wenig freier Speicherplatz (mindestens 10 GB)" = "Zu wenig freier Speicherplatz (mindestens 10 GB)";
 "Pausiert – gerade zu wenig freier Arbeitsspeicher" = "Pausiert – gerade zu wenig freier Arbeitsspeicher";
 "Braucht rund 2 GB Arbeitsspeicher." = "Braucht rund 2 GB Arbeitsspeicher.";
+"Tastenkürzel für an/aus" = "Tastenkürzel für an/aus";
+"Festlegen …" = "Festlegen …";
+"Tasten drücken …" = "Tasten drücken …";
+"Tastenkürzel entfernen" = "Tastenkürzel entfernen";
+"Schaltet Couchpegel ein und aus, auch wenn der Film im Vollbild läuft." = "Schaltet Couchpegel ein und aus, auch wenn der Film im Vollbild läuft.";
+"Zum Beispiel ctrl ⌃ und option ⌥ halten und C drücken. Esc bricht ab." = "Zum Beispiel ctrl ⌃ und option ⌥ halten und C drücken. Esc bricht ab.";
+"%@ brauchen andere Programme. Halte zwei von ⌃ ⌥ ⌘ gedrückt oder nimm eine F-Taste." = "%@ brauchen andere Programme. Halte zwei von ⌃ ⌥ ⌘ gedrückt oder nimm eine F-Taste.";
+"%@ ist schon vergeben. Nimm ein anderes Kürzel." = "%@ ist schon vergeben. Nimm ein anderes Kürzel.";
+"Taste %lld" = "Taste %lld";
+"Couchpegel ist an" = "Couchpegel ist an";
+"Couchpegel ist aus" = "Couchpegel ist aus";
+"Couchpegel ging nicht an. Klick auf das Sofa in der Menüleiste." = "Couchpegel ging nicht an. Klick auf das Sofa in der Menüleiste.";

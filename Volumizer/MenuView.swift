@@ -42,6 +42,8 @@ struct MenuView: View {
             controls
             Divider()
             nowSection
+            Divider()
+            ShortcutRow(shortcut: model.shortcut)
             if model.debugMode {
                 Divider()
                 debugControls

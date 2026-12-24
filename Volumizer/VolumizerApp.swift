@@ -20,6 +20,7 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
     private let popover = NSPopover()
     private var cancellables = Set<AnyCancellable>()
     private var overlay: DebugOverlayController!
+    private let sign = ToggleSign()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model = AppModel()
@@ -41,6 +42,14 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
                 self?.statusItem.button?.image = icon
             }
             .store(in: &cancellables)
+
+        // Tastenkürzel: umschalten und kurz über dem Film zeigen, was jetzt gilt
+        model.shortcut.onPress = { [weak self] in
+            guard let self else { return }
+            let turningOn = !self.model.isRunning
+            self.model.toggleRunning()
+            self.sign.show(self.model.isRunning ? .on : (turningOn ? .failed : .off))
+        }
 
         // Debug = kleines Overlay über dem Video, das zeigt, was Couchpegel gerade macht
         overlay = DebugOverlayController(model: model)

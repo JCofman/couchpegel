@@ -227,3 +227,15 @@
 "Zu wenig freier Speicherplatz (mindestens 10 GB)" = "Too little free disk space (at least 10 GB)";
 "Pausiert – gerade zu wenig freier Arbeitsspeicher" = "Paused – too little free memory right now";
 "Braucht rund 2 GB Arbeitsspeicher." = "Uses about 2 GB of memory.";
+"Tastenkürzel für an/aus" = "Shortcut to turn on/off";
+"Festlegen …" = "Choose …";
+"Tasten drücken …" = "Press keys …";
+"Tastenkürzel entfernen" = "Remove shortcut";
+"Schaltet Couchpegel ein und aus, auch wenn der Film im Vollbild läuft." = "Turns Couchpegel on and off, even while your film is fullscreen.";
+"Zum Beispiel ctrl ⌃ und option ⌥ halten und C drücken. Esc bricht ab." = "For example, hold control ⌃ and option ⌥ and press C. Esc cancels.";
+"%@ brauchen andere Programme. Halte zwei von ⌃ ⌥ ⌘ gedrückt oder nimm eine F-Taste." = "Other apps need %@. Hold two of ⌃ ⌥ ⌘ or use an F key.";
+"%@ ist schon vergeben. Nimm ein anderes Kürzel." = "%@ is already taken. Choose another shortcut.";
+"Taste %lld" = "Key %lld";
+"Couchpegel ist an" = "Couchpegel is on";
+"Couchpegel ist aus" = "Couchpegel is off";
+"Couchpegel ging nicht an. Klick auf das Sofa in der Menüleiste." = "Couchpegel didn't turn on. Click the sofa in the menu bar.";

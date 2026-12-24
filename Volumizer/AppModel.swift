@@ -43,6 +43,9 @@ final class AppModel: ObservableObject {
     /// Werbung ist gerade erkannt und der Ton stumm.
     var adMutedNow: Bool { isRunning && meters.adMuted > 0.5 }
 
+    /// Tastenkürzel für an/aus (Shortcut.swift)
+    let shortcut = GlobalShortcut()
+
     /// Erster Start abgeschlossen (WelcomeView).
     @Published var welcomeDone: Bool { didSet { defaults.set(welcomeDone, forKey: "welcomeDone") } }
 
