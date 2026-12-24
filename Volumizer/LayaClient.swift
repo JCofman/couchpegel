@@ -66,14 +66,12 @@ final class LayaClient: @unchecked Sendable {
 
     static func sidecarDirectory() -> URL? {
         let fm = FileManager.default
-        var candidates: [URL] = []
-        if let env = ProcessInfo.processInfo.environment["VOLUMIZER_LAYA_DIR"] {
-            candidates.append(URL(fileURLWithPath: env))
-        }
-        // build/Volumizer.app → Projektordner/tools/laya-sidecar
-        let project = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-        candidates.append(project.appendingPathComponent("tools/laya-sidecar"))
-        return candidates.first { fm.fileExists(atPath: $0.appendingPathComponent(".venv/bin/python").path) }
+        // Nur im gebauten Projekt (<Projekt>/build/Volumizer.app → <Projekt>/tools/laya-sidecar). Das Programm
+        // dort erbt Volumizers Erlaubnis für Ton und Bildschirm, darum kein frei wählbarer Ordner.
+        let build = Bundle.main.bundleURL.deletingLastPathComponent()
+        guard build.lastPathComponent == "build" else { return nil }
+        let dir = build.deletingLastPathComponent().appendingPathComponent("tools/laya-sidecar")
+        return fm.fileExists(atPath: dir.appendingPathComponent(".venv/bin/python").path) ? dir : nil
     }
 
     func start() {
@@ -90,6 +88,7 @@ final class LayaClient: @unchecked Sendable {
             var env = ProcessInfo.processInfo.environment
             env["PYTHONUNBUFFERED"] = "1"
             env["TOKENIZERS_PARALLELISM"] = "false"
+            env["HF_HUB_DISABLE_TELEMETRY"] = "1"
             p.environment = env
 
             let inPipe = Pipe(), outPipe = Pipe()

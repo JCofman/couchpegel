@@ -65,6 +65,7 @@
     return null;
   };
 
+  const PRIME_PLAYER = ".dv-player-fullscreen, .atvwebplayersdk-overlays-container, .webPlayerSDKContainer, #dv-web-player";
   const detectors = {
     youtube() {
       // Kanonisch: der Player bekommt während Werbung die Klasse "ad-showing".
@@ -81,7 +82,7 @@
     },
     primevideo() {
       // Nur wenn der Player offen ist.
-      const player = document.querySelector(".dv-player-fullscreen, .atvwebplayersdk-overlays-container, .webPlayerSDKContainer, #dv-web-player");
+      const player = document.querySelector(PRIME_PLAYER);
       if (!player) return null;
       return countdown([
         ".atvwebplayersdk-ad-timer-remaining-time",
@@ -139,10 +140,15 @@
   let lastAd = null, lastReason = "", lastPlaying = null, lastPlay = 0;
   let trusted = site === "youtube";      // Netflix/Prime: erst, wenn hier schon einmal Werbung erkannt wurde
   let dead = false;
+  // Auf Amazon-Seiten ohne Player (Einkaufen) nichts melden.
+  const shop = host.includes("amazon");
+  let sawPlayer = !shop;
   const send = () => {
+    sawPlayer ||= !!document.querySelector(PRIME_PLAYER);
+    if (!sawPlayer) return;
     try {
       chrome.runtime.sendMessage({ type: "ad-state", site, ad: lastAd, reason: lastReason, playing: lastPlaying,
-                                   trusted, title: document.title.slice(0, 80) })?.catch?.(() => {});
+                                   trusted })?.catch?.(() => {});
     } catch (_) { dead = true; /* Erweiterung neu geladen: die neue Kopie übernimmt */ }
   };
 

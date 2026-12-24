@@ -2,31 +2,28 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "__MSG_name__",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "__MSG_description__",
-  "permissions": ["storage", "webRequest", "scripting"],
+  "permissions": ["storage", "scripting"],
   "host_permissions": [
     "http://127.0.0.1:47823/*",
-    "*://*.youtube.com/*",
-    "*://*.primevideo.com/*",
-    "*://*.amazon.de/*",
-    "*://*.amazon.com/*",
-    "*://*.amazon.co.uk/*",
-    "*://*.netflix.com/*",
-    "*://*.doubleclick.net/*",
-    "*://*.googlesyndication.com/*",
-    "*://*.amazon-adsystem.com/*"
+    "https://*.youtube.com/*",
+    "https://*.primevideo.com/*",
+    "https://*.amazon.de/*",
+    "https://*.amazon.com/*",
+    "https://*.amazon.co.uk/*",
+    "https://*.netflix.com/*"
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {
       "matches": [
-        "*://*.youtube.com/*",
-        "*://*.primevideo.com/*",
-        "*://*.amazon.de/*",
-        "*://*.amazon.com/*",
-        "*://*.amazon.co.uk/*",
-        "*://*.netflix.com/*"
+        "https://*.youtube.com/*",
+        "https://*.primevideo.com/*",
+        "https://*.amazon.de/*",
+        "https://*.amazon.com/*",
+        "https://*.amazon.co.uk/*",
+        "https://*.netflix.com/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"

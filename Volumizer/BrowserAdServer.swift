@@ -10,6 +10,13 @@ struct BrowserAdReport: Decodable {
     var title: String?
     var playing: Bool?       // läuft im Tab gerade ein Video?
     var trusted: Bool?       // Erkennung auf dieser Seite nachweislich zuverlässig
+
+    /// Nur was die Erweiterung wirklich schickt: Tab-Nummer und bekannte Seite, sonst nichts übernehmen.
+    var valid: Bool {
+        (1...20).contains(tab.count) && tab.allSatisfy { $0.isASCII && $0.isNumber }
+            && ["youtube", "primevideo", "netflix"].contains(site)
+            && (reason?.count ?? 0) <= 200 && (title?.count ?? 0) <= 200
+    }
 }
 
 struct BrowserTabState: Identifiable {
@@ -74,6 +81,7 @@ final class BrowserAdServer {
 
     private func accept(_ c: NWConnection) {
         c.start(queue: .main)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { c.cancel() }   // keine offenen Verbindungen sammeln
         read(c, buffer: Data())
     }
 
@@ -132,7 +140,7 @@ final class BrowserAdServer {
         case ("OPTIONS", _):
             respond(c, status: "204 No Content", body: "", origin: origin)
         case ("POST", "/ad"):
-            if let report = try? JSONDecoder().decode(BrowserAdReport.self, from: r.body) {
+            if let report = try? JSONDecoder().decode(BrowserAdReport.self, from: r.body), report.valid {
                 onReport?(report)
                 respond(c, status: "200 OK", body: "{\"ok\":true}", origin: origin)
             } else {
