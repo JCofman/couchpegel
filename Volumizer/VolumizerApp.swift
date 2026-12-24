@@ -19,6 +19,7 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
     private var cancellables = Set<AnyCancellable>()
+    private var overlay: DebugOverlayController!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model = AppModel()
@@ -43,6 +44,15 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
+        // Debug = kleines Overlay über dem Video, das zeigt, was Volumizer gerade macht
+        overlay = DebugOverlayController(model: model)
+        model.$debugMode
+            .sink { [weak self] on in on ? self?.overlay.show() : self?.overlay.hide() }
+            .store(in: &cancellables)
+        model.$overlayCorner
+            .sink { [weak self] c in self?.overlay.corner = c }
+            .store(in: &cancellables)
+
         model.onTransparentChange = { [weak self] on in
             // Transparent: bleibt offen, bis man aufs Symbol klickt oder den Modus ausschaltet
             self?.popover.behavior = on ? .applicationDefined : .transient
@@ -52,6 +62,21 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
             model.debugMode = true
             if !model.transparentMode { model.transparentMode = true }
             DispatchQueue.main.async { self.show() }
+        }
+        // Debug: Overlay als PNG speichern (`--overlay-snapshot /pfad.png`)
+        if let i = CommandLine.arguments.firstIndex(of: "--overlay-snapshot"), i + 1 < CommandLine.arguments.count {
+            let path = CommandLine.arguments[i + 1]
+            model.debugMode = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+                guard let self else { return }
+                let r = ImageRenderer(content: DebugOverlayView(model: self.model, ads: self.model.ads, events: OverlayEvents())
+                    .background(Color.black))
+                r.scale = 2
+                if let img = r.nsImage, let tiff = img.tiffRepresentation,
+                   let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                    try? png.write(to: URL(fileURLWithPath: path))
+                }
+            }
         }
     }
 

@@ -8,6 +8,8 @@ struct BrowserAdReport: Decodable {
     var ad: Bool
     var reason: String?      // welcher Hinweis gegriffen hat (z. B. ".ad-showing")
     var title: String?
+    var playing: Bool?       // läuft im Tab gerade ein Video?
+    var trusted: Bool?       // Erkennung auf dieser Seite nachweislich zuverlässig
 }
 
 struct BrowserTabState: Identifiable {
@@ -19,6 +21,7 @@ struct BrowserTabState: Identifiable {
     var title: String
     var lastSeen: Date
     var adSince: Date?
+    var noAdCertain = false  // Video läuft, verlässlich ohne Werbung
 }
 
 /// Kleiner HTTP-Server nur auf 127.0.0.1:47823. Die Erweiterung schickt

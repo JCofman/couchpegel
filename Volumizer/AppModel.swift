@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import AppKit
 
 // `Preset` steht in Shared/RemoteProtocol.swift und wird auch von der iPhone-App genutzt.
 
@@ -37,17 +38,59 @@ final class AppModel: ObservableObject {
     @Published var debugMode: Bool {
         didSet {
             defaults.set(debugMode, forKey: "debugMode")
-            if !debugMode { layaOn = false; transparentMode = false; processingOn = true }
+            if !debugMode { transparentMode = false; processingOn = true }
         }
+    }
+    /// Debug-Overlay: Ecke des Bildschirms.
+    @Published var overlayCorner: OverlayCorner = OverlayCorner(rawValue: UserDefaults.standard.string(forKey: "overlayCorner") ?? "") ?? .topRight {
+        didSet { defaults.set(overlayCorner.rawValue, forKey: "overlayCorner") }
     }
     /// Werbung ist gerade erkannt und der Ton stumm.
     var adMutedNow: Bool { isRunning && meters.adMuted > 0.5 }
 
+    // MARK: Was der Nutzer tun muss (wird oben im Menü gezeigt)
+
+    /// Bild-Check ist an, aber macOS erlaubt keine Bildschirmaufnahme.
+    var screenCaptureMissing: Bool { layaOn && !CGPreflightScreenCaptureAccess() }
+    /// Werbung soll stumm, aber die Chrome-Erweiterung meldet sich nicht.
+    var extensionMissing: Bool { isRunning && adMute && browserAdOn && browserServerUp && liveBrowserTabs.isEmpty }
+
+    /// Erlaubnis anstoßen (trägt Volumizer in die Liste ein) und die passende Systemeinstellung öffnen.
+    func openScreenCaptureSettings() {
+        frames.mayAsk = true
+        _ = CGRequestScreenCaptureAccess()
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// macOS übernimmt die Bildschirm-Erlaubnis erst nach einem Neustart der App.
+    func relaunch() {
+        let path = Bundle.main.bundleURL.path
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", path]
+        try? p.run()
+        stop()
+        NSApp.terminate(nil)
+    }
+
+    /// Ordner der Chrome-Erweiterung (liegt neben build/ im Projekt).
+    var browserExtensionFolder: URL? {
+        let url = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("browser-extension")
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    func showBrowserExtensionFolder() {
+        if let url = browserExtensionFolder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+    }
+
     // laya-Experiment (nur Anzeige)
     @Published var layaOn: Bool { didSet { defaults.set(layaOn, forKey: "layaOn"); updateLaya() } }
-    @Published var layaImageOn: Bool { didSet { defaults.set(layaImageOn, forKey: "layaImageOn"); updateLaya() } }
     @Published private(set) var layaStatus = ""
     @Published private(set) var layaResult: LayaResult?
+    @Published private(set) var layaFrame = LayaFrameInfo()
     private let laya = LayaClient()
     private let frames = FrameGrabber()
 
@@ -61,6 +104,8 @@ final class AppModel: ObservableObject {
     /// Tabs gelten als weg, wenn 6 s kein Lebenszeichen kam.
     var liveBrowserTabs: [BrowserTabState] { browserTabs.filter { Date().timeIntervalSince($0.lastSeen) < 6 } }
     var browserAdActive: Bool { browserAdOn && liveBrowserTabs.contains { $0.ad } }
+    /// „Keine Werbung“ gedrückt: Browser-Signal ignorieren, bis es von selbst endet.
+    private var browserAdRejected = false
     var browserAdSummary: String {
         guard browserAdOn else { return "aus" }
         guard browserServerUp else { return "Server startet …" }
@@ -106,7 +151,7 @@ final class AppModel: ObservableObject {
         d.register(defaults: [
             "processingOn": true, "dialogBoost": 4.0, "nightMode": 0.6,
             "levelerOn": true, "adDuck": 6.0, "outputGain": 0.0,
-            "sceneDetection": true, "layaOn": false, "layaImageOn": false,
+            "sceneDetection": true, "layaOn": true,
             "browserAdOn": true, "browserAdDuck": 15.0,
             "adMute": true, "debugMode": false
         ])
@@ -119,9 +164,12 @@ final class AppModel: ObservableObject {
         sceneDetection = d.bool(forKey: "sceneDetection")
         adMute = d.bool(forKey: "adMute")
         debugMode = d.bool(forKey: "debugMode")
-        // Experimente laufen nur im Debug-Modus
-        layaOn = d.bool(forKey: "debugMode") && d.bool(forKey: "layaOn")
-        layaImageOn = d.bool(forKey: "layaImageOn")
+        // Bild-Check (laya) ist seit Dez. 2026 standardmäßig an, auch ohne Debug-Modus.
+        if !d.bool(forKey: "layaDefaultOnV1") {
+            d.set(true, forKey: "layaDefaultOnV1")
+            d.set(true, forKey: "layaOn")
+        }
+        layaOn = d.bool(forKey: "layaOn")
         browserAdOn = d.bool(forKey: "browserAdOn")
         browserAdDuck = d.double(forKey: "browserAdDuck")
         push()
@@ -135,8 +183,9 @@ final class AppModel: ObservableObject {
         refreshApps()
         setUpRemote()
 
+        // War Volumizer beim letzten Beenden an, läuft es nach einem Neustart gleich weiter.
         // Debug-Startoptionen: `open build/Volumizer.app --args --autostart --snapshot /tmp/t.png`
-        if CommandLine.arguments.contains("--autostart") {
+        if d.bool(forKey: "runningOn") || CommandLine.arguments.contains("--autostart") {
             DispatchQueue.main.async { [weak self] in self?.start() }
         }
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
@@ -157,6 +206,7 @@ final class AppModel: ObservableObject {
         do {
             try engine.start(source: currentSource())
             isRunning = true
+            defaults.set(true, forKey: "runningOn")
             errorMessage = nil
             outputDevice = engine.outputDeviceName
             startMeters()
@@ -171,6 +221,7 @@ final class AppModel: ObservableObject {
     func stop() {
         engine.stop()
         isRunning = false
+        defaults.set(false, forKey: "runningOn")
         meterTimer?.invalidate()
         meterTimer = nil
         meters = DSPMeters()
@@ -208,22 +259,25 @@ final class AppModel: ObservableObject {
     private func setUpLaya() {
         laya.onStatus = { [weak self] s in MainActor.assumeIsolated { self?.layaStatus = s } }
         laya.onResult = { [weak self] r in MainActor.assumeIsolated { self?.layaResult = r } }
-        laya.frames = frames
+        laya.onFrameInfo = { [weak self] f in MainActor.assumeIsolated { self?.layaFrame = f } }
+        let shared = engine.shared
+        laya.sounds = { shared.scene.pointee }
+        let client = laya
+        frames.onFrame = { frame in client.handle(frame: frame) }
         updateLaya()
     }
 
+    /// laya schaut nur aufs Standbild (kein Ton, kein Whisper) und nur, wenn sich am Bild etwas tut.
     private func updateLaya() {
         if layaOn {
-            let client = laya
-            engine.setSceneSampleTap { ptr, n, sr, scene in client.feed(ptr, count: n, sampleRate: sr, scene: scene) }
             laya.start()
-            if layaImageOn { frames.start() } else { frames.stop() }
+            frames.start()
         } else {
-            engine.setSceneSampleTap(nil)
             laya.stop()
             frames.stop()
             layaStatus = ""
             layaResult = nil
+            layaFrame = LayaFrameInfo()
         }
     }
 
@@ -278,6 +332,17 @@ final class AppModel: ObservableObject {
             browserTabs.append(BrowserTabState(tab: r.tab, site: r.site, ad: r.ad, reason: r.reason ?? "",
                                                title: r.title ?? "", lastSeen: now, adSince: r.ad ? now : nil))
         }
+        if let i = browserTabs.firstIndex(where: { $0.tab == r.tab }) {
+            browserTabs[i].noAdCertain = !r.ad && r.playing == true && r.trusted == true
+        }
+        pushBrowserAd()
+    }
+
+    /// Fehlalarm: sofort wieder Ton, und diesen Abschnitt künftig nicht mehr stumm schalten.
+    func rejectAd() {
+        browserAdRejected = browserAdActive
+        ads.rejectCurrent()
+        DecisionLog.write("Nutzer: keine Werbung")
         pushBrowserAd()
     }
 
@@ -289,7 +354,9 @@ final class AppModel: ObservableObject {
 
     private func pushBrowserAd() {
         let p = engine.shared.params
-        p.pointee.browserAd = browserAdActive ? 1 : 0
+        if !browserAdActive { browserAdRejected = false }
+        p.pointee.browserAd = browserAdActive && !browserAdRejected ? 1 : 0
+        p.pointee.browserNoAd = browserAdOn && !browserAdActive && liveBrowserTabs.contains { $0.noAdCertain } ? 1 : 0
         p.pointee.browserAdDuckDB = Float(browserAdDuck)
         objectWillChange.send()
     }
@@ -408,12 +475,23 @@ final class AppModel: ObservableObject {
         defaults.set(adMute, forKey: "adMute")
     }
 
+    /// Nur Zeit, Quelle und Werte – keine Titel. Damit sich ein Filmabend hinterher nachvollziehen lässt.
+    private func logMute() {
+        let s = ads.status
+        let p = engine.shared.params.pointee
+        DecisionLog.write(String(format: "%@ · Browser %.0f · Wert %.2f · Wiederholung %.2f · Pause %.2f · Medien %.2f",
+                                 meters.adMuted > 0.5 ? "stumm" : "wieder an", p.browserAd, p.adScore,
+                                 s.repeatScore, s.breakScore, s.nowPlayingScore))
+    }
+
     private func startMeters() {
         meterTimer?.invalidate()
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
+                let wasMuted = self.meters.adMuted > 0.5
                 self.meters = self.engine.shared.meters.pointee
+                if wasMuted != (self.meters.adMuted > 0.5) { self.logMute() }
             }
         }
         RunLoop.main.add(timer, forMode: .common)       // läuft auch, während das Menü offen ist

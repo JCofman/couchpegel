@@ -25,6 +25,25 @@
     return null;
   };
 
+  // Restzeit aus "0:20", "Werbung 1 von 2 · 0:30" oder (Netflix) nur "20". null = keine Zeit.
+  const seconds = (text) => {
+    const t = (text || "").trim();
+    const m = t.match(/(\d{1,2}):(\d{2})(?!.*\d:\d)/);
+    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    const n = t.match(/(\d{1,3})\s*(s|sek\.?|sec\.?)?$/i);
+    return n ? Number(n[1]) : null;
+  };
+  // Sichtbarer Werbe-Countdown. Leere Hüllen (Player lässt sie im DOM) zählen nicht.
+  const countdown = (selectors) => {
+    for (const s of selectors) {
+      for (const el of document.querySelectorAll(s)) {
+        const left = visible(el) ? seconds(el.textContent) : null;
+        if (left !== null && left > 0) return { reason: s, left };
+      }
+    }
+    return null;
+  };
+
   // Text-Rückfall: kurze sichtbare Texte wie "Ad 0:20", "Anzeige · 0:15", "Werbung 1 von 2 · 0:30"
   const AD_TEXT = /^(ad|ads|anzeige|werbung|werbeunterbrechung|advertisement)\b[\s\S]{0,20}\d{1,2}:\d{2}\s*$/i;
   const textFallback = (root) => {
@@ -35,8 +54,13 @@
       checked++;
       const el = n.parentElement;
       if (!el) continue;
-      const t = (el.innerText || "").trim();
-      if (t.length > 2 && t.length < 40 && AD_TEXT.test(t) && visible(el)) return `Text "${t.replace(/\s+/g, " ")}"`;
+      // Etikett und Zeit stehen oft in getrennten Elementen: auch den umgebenden Block prüfen
+      for (const e of [el, el.parentElement]) {
+        const t = (e?.innerText || "").trim();
+        if (t.length > 2 && t.length < 40 && AD_TEXT.test(t) && visible(e)) {
+          return { reason: `Text "${t.replace(/\s+/g, " ")}"`, left: seconds(t) };
+        }
+      }
     }
     return null;
   };
@@ -53,50 +77,88 @@
         ".ytp-ad-duration-remaining",
         ".video-ads.ytp-ad-module .ytp-ad-text",
       ]);
-      return s;
+      return s ? { reason: s, left: null } : null;
     },
     primevideo() {
       // Nur wenn der Player offen ist.
-      const player = document.querySelector(".atvwebplayersdk-overlays-container, .webPlayerSDKContainer, #dv-web-player");
+      const player = document.querySelector(".dv-player-fullscreen, .atvwebplayersdk-overlays-container, .webPlayerSDKContainer, #dv-web-player");
       if (!player) return null;
-      const s = firstVisible([
+      return countdown([
+        ".atvwebplayersdk-ad-timer-remaining-time",
         ".atvwebplayersdk-ad-timer",
         ".atvwebplayersdk-adtimeindicator-text",
         "[class*='adtimeindicator']",
         "[class*='ad-timer']",
-      ]);
-      return s || textFallback(player);
+      ]) || textFallback(player);
     },
     netflix() {
       const player = document.querySelector(".watch-video, [data-uia='video-canvas'], .NFPlayer");
       if (!player) return null;
-      const s = firstVisible([
-        "[data-uia='ads-info-container']",
+      return countdown([
         "[data-uia='ads-info-time']",
-        ".ads-info-container",
         ".ads-info-time",
+        "[data-uia='ads-info-container']",
         "[class*='ads-info']",
-        "[data-uia*='ad-break']",
-      ]);
-      return s || textFallback(player);
+      ]) || textFallback(player);
     },
   };
 
-  let lastAd = null, lastReason = "";
-  const send = (ad, reason) => {
+  // Das Video, das gerade läuft (größtes zuerst). Ein pausierter Tab darf den Film nebenan nie stumm schalten.
+  const playingVideo = () => {
+    let best = null, area = -1;
+    for (const v of document.querySelectorAll("video")) {
+      if (v.paused || v.ended || v.muted) continue;
+      const r = v.getBoundingClientRect(), a = r.width * r.height;
+      if (a > area) { best = v; area = a; }
+    }
+    return best;
+  };
+
+  // Blenden Netflix/Prime den Countdown mit den Bedienelementen aus, läuft die Werbung trotzdem weiter:
+  // bis zur zuletzt gelesenen Restzeit halten. Springt das Video oder wechselt es, gilt das nicht mehr.
+  let hold = null;     // { until, reason, video, src, pos, at }
+  const detect = (now) => {
+    const video = playingVideo();
+    const found = detectors[site]();
+    if (found) {
+      hold = found.left && found.left <= 180 && video
+        ? { until: now + found.left * 1000 + 300, reason: found.reason, video, src: video.currentSrc, pos: video.currentTime, at: now }
+        : null;
+      return found.reason;
+    }
+    if (hold) {
+      const moved = video ? video.currentTime - hold.pos : 0;
+      const jumped = !video || video !== hold.video || video.currentSrc !== hold.src
+        || moved < -0.5 || moved > ((now - hold.at) / 1000) * (video.playbackRate || 1) + 2;
+      if (now < hold.until && !jumped) return hold.reason + " (Restzeit)";
+      hold = null;
+    }
+    return null;
+  };
+
+  let lastAd = null, lastReason = "", lastPlaying = null, lastPlay = 0;
+  let trusted = site === "youtube";      // Netflix/Prime: erst, wenn hier schon einmal Werbung erkannt wurde
+  let dead = false;
+  const send = () => {
     try {
-      chrome.runtime.sendMessage({ type: "ad-state", site, ad, reason, title: document.title.slice(0, 80) });
-    } catch (_) { /* Erweiterung neu geladen */ }
+      chrome.runtime.sendMessage({ type: "ad-state", site, ad: lastAd, reason: lastReason, playing: lastPlaying,
+                                   trusted, title: document.title.slice(0, 80) })?.catch?.(() => {});
+    } catch (_) { dead = true; /* Erweiterung neu geladen: die neue Kopie übernimmt */ }
   };
 
   const check = () => {
+    if (dead) return;
+    const now = Date.now();
     let reason = null;
-    try { reason = detectors[site](); } catch (_) {}
-    const ad = !!reason;
-    if (ad !== lastAd || (ad && reason !== lastReason)) {
-      lastAd = ad; lastReason = reason || "";
-      send(ad, lastReason);
-      console.debug("[Volumizer]", site, ad ? "Werbung" : "keine Werbung", reason || "");
+    try { reason = detect(now); } catch (_) {}
+    if (playingVideo()) lastPlay = now;
+    const playing = now - lastPlay < 1500;              // kurzes Puffern zwischen Spots überbrücken
+    if (reason) trusted = true;
+    const ad = !!reason && playing;
+    if (ad !== lastAd || playing !== lastPlaying || (ad && reason !== lastReason)) {
+      lastAd = ad; lastPlaying = playing; lastReason = ad ? reason : "";
+      send();
+      console.debug("[Volumizer]", site, ad ? "Werbung" : "keine Werbung", lastReason);
     }
   };
 
@@ -107,7 +169,7 @@
     if (pending) return;
     pending = true;
     requestAnimationFrame(() => { pending = false; check(); });
-  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
-  setInterval(() => { if (lastAd !== null) send(lastAd, lastReason); }, 2000);
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style"] });
+  setInterval(() => { if (lastAd !== null && !dead) send(); }, 2000);
   check();
 })();

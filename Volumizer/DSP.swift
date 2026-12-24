@@ -20,6 +20,7 @@ struct DSPParams {
     var adDetectOn: Float = 1        // Werbe-Erkennung (AdDetector.swift) bekommt Mono-Samples
     var adScore: Float = 0           // 0…1 Werbe-Wert aus Wiederholung/Pause/Medien-Info (vom AdDetector)
     var browserAd: Float = 0         // 1 = Browser-Erweiterung meldet gerade Werbung
+    var browserNoAd: Float = 0       // 1 = Browser meldet verlässlich: es läuft ein Video ohne Werbung
     var browserAdDuckDB: Float = 15  // Absenkung während Browser-Werbung (nur wenn adMuteOn aus ist)
     var adMuteOn: Float = 1          // 1 = Werbung stumm schalten (Browser-Signal oder sichere Erkennung)
 }
@@ -37,6 +38,9 @@ struct DSPMeters {
     var effectiveBoostDB: Float = 0  // tatsächliche Dialog-Anhebung inkl. Szenen-Anteil
     var sampleRate: Float = 48_000   // aktuelle Abtastrate (für die Werbe-Erkennung)
     var adMuted: Float = 0           // 1 = Werbung erkannt, Ton ist gerade stumm
+    var actionDuckDB: Float = 0      // Absenkung der ganzen Szene bei erkannter Action (positiv)
+    var musicDuckDB: Float = 0       // Absenkung reiner Musik (positiv)
+    var loudDuckDB: Float = 0        // Absenkung plötzlich lauter Abschnitte (Werbe-Wächter, positiv)
 }
 
 final class SharedState: @unchecked Sendable {
@@ -123,7 +127,14 @@ struct Biquad {
 //    Zusätzlich vergleicht ein "Werbe-Wächter" die aktuelle Lautheit mit dem Durchschnitt der
 //    letzten Minute. Ist es mehr als 2 s lang deutlich lauter, wird extra abgesenkt.
 //  • Kompressor: reagiert in Millisekunden und drückt kurze, laute Spitzen (Schüsse, Explosionen).
-//  • Limiter: fängt alles über -1 dBFS ab, damit nichts verzerrt.
+//  • Limiter: fängt alles über -3 dBFS ab, damit nichts verzerrt.
+//  • Vorausschau: Der Ton läuft 5 ms verzögert, gemessen wird unverzögert. Kompressor und Limiter
+//    sind so schon zu, wenn der Knall kommt.
+//
+//  Mit Szenen-Erkennung ist die Dialog-Lautheit der Anker: Der langsame Ausgleich lernt nur aus
+//  Sprache (nicht aus Explosionen, Musik oder stummer Werbung). Alles, was lauter ist als der Dialog,
+//  nimmt eine zweite, schnelle Stufe (excessDB) weg und gibt es sofort wieder frei. Dialoge direkt
+//  nach einer Action-Szene sind dadurch nicht mehr zu leise.
 
 final class Processor: @unchecked Sendable {
     private let shared: SharedState
@@ -150,6 +161,30 @@ final class Processor: @unchecked Sendable {
     private var muteGain: Float = 1              // 0 = Werbung stumm (linear überblendet)
     private var detectorMute = false             // Werbe-Erkennung sicher (mit Hysterese)
     private var warmup: Float = 5                // Sekunden zum Einmessen der Referenz
+    private var dialogDB: Float = -20            // gelernte Dialog-Lautheit
+    private var dialogSeconds: Float = 0         // wie viel Sprache schon gemessen wurde
+    private var fastDB: Float = -60              // Lautheit der letzten ~0,3 s
+    private var excessTargetDB: Float = 0
+    private var excessDB: Float = 0              // schnelle Absenkung von allem über Dialog-Lautheit
+    private var speechNow: Float = 0
+    private var sceneValid = false
+    private var adSilenced = false
+
+    // Vorausschau (5 ms)
+    private static let delayCapacity = 2048
+    private let delayL = Processor.zeroed(delayCapacity)
+    private let delayR = Processor.zeroed(delayCapacity)
+    private var delayLen = 240
+    private var delayPos = 0
+    private var limHeld: Float = 1
+    private var limHoldCount = 0
+
+    private static func zeroed(_ n: Int) -> UnsafeMutablePointer<Float> {
+        let p = UnsafeMutablePointer<Float>.allocate(capacity: n)
+        p.initialize(repeating: 0, count: n)
+        return p
+    }
+    deinit { delayL.deallocate(); delayR.deallocate(); monoScratch.deallocate() }
 
     // Szenen-Erkennung (geglättet, pro Audio-Block aktualisiert)
     private var scSpeech: Float = 0
@@ -171,6 +206,8 @@ final class Processor: @unchecked Sendable {
     private var cLevDown: Float = 0, cLevUp: Float = 0, cLevFastUp: Float = 0
     private var cDuck: Float = 0, cDuckRelease: Float = 0
     private var cBrowserDown: Float = 0, cBrowserUp: Float = 0
+    private var bDialog: Float = 0, bDialogFirst: Float = 0, bFast: Float = 0
+    private var cExcessDown: Float = 0, cExcessUp: Float = 0
     private var cMuteDown: Float = 0, cMuteUp: Float = 0
     private var cAtt: Float = 0, cRel: Float = 0, cLimAtt: Float = 0, cLimRel: Float = 0
 
@@ -199,6 +236,12 @@ final class Processor: @unchecked Sendable {
         cAtt = coeff(0.001, fs)         // Kompressor-Attack 1 ms (Schüsse sind sehr kurz)
         cRel = coeff(0.250, fs)         // Kompressor-Release 250 ms
         cLimAtt = coeff(0.001, fs)
+        bDialog = coeff(4, blockRate)
+        bDialogFirst = coeff(0.7, blockRate)
+        bFast = coeff(0.3, blockRate)
+        cExcessDown = coeff(0.15, fs)
+        cExcessUp = coeff(0.6, fs)
+        delayLen = min(max(Int(fs * 0.005), 1), Processor.delayCapacity)
         cLimRel = coeff(0.100, fs)
         lastBoost = .nan
         reset()
@@ -209,15 +252,33 @@ final class Processor: @unchecked Sendable {
         lowShelf.zL1 = 0; lowShelf.zL2 = 0; lowShelf.zR1 = 0; lowShelf.zR2 = 0
         env = 0; limGain = 1; duckDB = 0; browserDuckDB = 0; muteGain = 1; detectorMute = false; loudTimer = 0; inLoudSegment = false; warmup = 5
         blockAcc = 0; blockCount = 0; hasMeasurement = false
+        dialogSeconds = 0; fastDB = -60; excessTargetDB = 0; excessDB = 0
+        for i in 0..<Processor.delayCapacity { delayL[i] = 0; delayR[i] = 0 }
+        delayPos = 0; limHeld = 1; limHoldCount = 0
     }
 
     /// Wird alle 100 ms aufgerufen: Lautheit messen, Ziel-Verstärkung setzen, Werbe-Wächter.
     private func updateLoudness(blockDB: Float, _ p: DSPParams) {
-        guard blockDB > -50 else { return }                 // Stille/Pausen ignorieren
+        // Stumme Werbung darf die gelernte Film-Lautheit nicht verstellen, sonst ist der Film danach zu leise.
+        if adSilenced { excessTargetDB = 0; return }
+        fastDB = bFast * fastDB + (1 - bFast) * max(blockDB, -60)
+        guard blockDB > -50 else { excessTargetDB = 0; return }   // Stille/Pausen ignorieren
         if !hasMeasurement { shortDB = blockDB; hasMeasurement = true }
         let c = blockDB > shortDB ? bRise : bFall
         shortDB = c * shortDB + (1 - c) * blockDB
-        desiredGainDB = min(max(p.targetDB - shortDB, -24), 6)   // leise Stellen nur moderat anheben (+6 dB max)
+        // Dialog-Lautheit lernen: nur klare Sprache ohne Action, Sprechpausen zählen nicht
+        if sceneValid && speechNow > 0.5 && scAction < 0.35 && (dialogSeconds < 1 || blockDB > dialogDB - 12) {
+            let cd = dialogSeconds < 2 ? bDialogFirst : bDialog
+            dialogDB = dialogSeconds == 0 ? blockDB : cd * dialogDB + (1 - cd) * blockDB
+            dialogSeconds += blockSeconds
+        }
+        let reference = sceneValid && dialogSeconds >= 1 ? dialogDB : shortDB
+        desiredGainDB = min(max(p.targetDB - reference, -24), 6)   // leise Stellen nur moderat anheben (+6 dB max)
+        // Lauter als der Dialog? Schnell wegnehmen. Bei Sprache 3 dB Spielraum für lautes Reden.
+        if sceneValid && dialogSeconds >= 1 {
+            let room: Float = speechNow > 0.5 ? 3 : 0
+            excessTargetDB = max(fastDB + levelerGainDB - (p.targetDB + room), 0) * min(2 * p.nightMode, 1)
+        } else { excessTargetDB = 0 }
 
         if warmup > 0 {                                     // Referenz erst einmessen
             longDB = shortDB
@@ -270,12 +331,16 @@ final class Processor: @unchecked Sendable {
             let c = gap < 0 ? cLevDown : (gap > 6 ? cLevFastUp : cLevUp)
             levelerGainDB = c * levelerGainDB + (1 - c) * desiredGainDB
 
+            let ce = excessTargetDB > excessDB ? cExcessDown : cExcessUp
+            excessDB = ce * excessDB + (1 - ce) * excessTargetDB
+
             let duckTarget = inLoudSegment ? p.adDuckDB : 0
             let cd = duckTarget > duckDB ? cDuck : cDuckRelease
             duckDB = cd * duckDB + (1 - cd) * duckTarget
         } else {
             levelerGainDB *= cLevUp
             duckDB *= cDuckRelease
+            excessDB *= cExcessUp
             desiredGainDB = 0
             inLoudSegment = false
             loudTimer = 0
@@ -285,11 +350,12 @@ final class Processor: @unchecked Sendable {
         browserDuckDB = cb * browserDuckDB + (1 - cb) * bTarget
         let cm = muteTarget < muteGain ? cMuteDown : cMuteUp
         muteGain = cm * muteGain + (1 - cm) * muteTarget
-        let lev = dbToLin(levelerGainDB - duckDB - browserDuckDB) * muteGain
+        let lev = dbToLin(levelerGainDB - excessDB - duckDB - browserDuckDB) * muteGain
         l *= lev; r *= lev
 
         // 3) Kompressor (Stereo-gekoppelt, Soft-Knee 6 dB)
         var gr: Float = 0
+        var gComp: Float = 1
         if compRatio > 1.01 || abs(makeup - 1) > 0.001 {
             let level = max(abs(l), abs(r))
             let c = level > env ? cAtt : cRel
@@ -302,15 +368,22 @@ final class Processor: @unchecked Sendable {
                 let x = over + knee / 2
                 gr = (1 / compRatio - 1) * x * x / (2 * knee)
             }
-            let g = dbToLin(gr) * makeup
-            l *= g; r *= g
+            gComp = dbToLin(gr) * makeup
         }
 
-        // 4) Ausgangspegel + Limiter bei -1 dBFS
-        l *= outGain; r *= outGain
+        // 4) Ausgangspegel + Limiter bei -3 dBFS, beides auf den um 5 ms verzögerten Ton
+        let gOut = gComp * outGain
+        let peak = max(abs(l), abs(r)) * gOut
+        swap(&l, &delayL[delayPos]); swap(&r, &delayR[delayPos])
+        delayPos += 1
+        if delayPos >= delayLen { delayPos = 0 }
+        l *= gOut; r *= gOut
         let ceiling: Float = 0.708                              // -3 dBFS: Spitzen straffer begrenzen
-        let peak = max(abs(l), abs(r))
-        let target: Float = peak > ceiling ? ceiling / peak : 1
+        let needed: Float = peak > ceiling ? ceiling / peak : 1
+        if needed <= limHeld { limHeld = needed; limHoldCount = delayLen }
+        else if limHoldCount > 0 { limHoldCount -= 1 }
+        else { limHeld = needed }
+        let target = limHeld
         let cl = target < limGain ? cLimAtt : cLimRel
         limGain = cl * limGain + (1 - cl) * target
         l = min(max(l * limGain, -ceiling), ceiling)
@@ -392,7 +465,7 @@ final class Processor: @unchecked Sendable {
             if adOn { shared.adRing.tryWrite(monoScratch, count: n) }
         }
         // Ergebnisse weich nachführen: Action schnell rein (~0,3 s), langsam raus (~2 s),
-        // Sprache/Musik über ~1 s – so springt die Regelung nie.
+        // Sprache/Musik über ~0,5–1,5 s – so springt die Regelung nie.
         let sc = shared.scene.pointee
         let useScene = sceneOn && sc.valid > 0.5
         let blockT = Float(frames) / fs
@@ -400,14 +473,17 @@ final class Processor: @unchecked Sendable {
             let tau = target > v ? up : down
             v += (target - v) * (1 - expf(-blockT / tau))
         }
-        follow(&scSpeech, useScene ? sc.speech : 0, up: 1.0, down: 1.5)
-        follow(&scMusic, useScene ? sc.music : 0, up: 1.0, down: 2.0)
+        follow(&scSpeech, useScene ? sc.speech : 0, up: 0.4, down: 1.0)
+        follow(&scMusic, useScene ? sc.music : 0, up: 0.5, down: 1.5)
+        // Wird nach der Action wieder klar gesprochen, die Absenkung zügig aufheben
+        let speechBack = sc.speech > 0.5 && sc.action < 0.2
         // Klassifizierer ist bei Film-Mischungen oft nur zu 30–60 % sicher → Action-Wert verstärken
-        follow(&scAction, useScene ? min(1.6 * sc.action, 1) : 0, up: 0.15, down: 2.5)
+        follow(&scAction, useScene ? min(1.6 * sc.action, 1) : 0, up: 0.15, down: speechBack ? 0.4 : 2.5)
 
         // Dialog-Anhebung nur, wenn Sprache erkannt wird – nicht bei Musik oder Geräuschen.
         // Ohne Szenen-Erkennung wirkt der Regler wie bisher dauerhaft.
         let speechW = min(max(scSpeech * (1 - 0.6 * scMusic), 0), 1)
+        speechNow = speechW; sceneValid = useScene; adSilenced = muteAds
         let rawBoost = useScene ? p.dialogBoostDB * min(1.25 * speechW, 1) : p.dialogBoostDB
         let boost = (min(rawBoost, 10) * 4).rounded() / 4      // 0,25-dB-Schritte
         p.dialogBoostDB = boost
@@ -478,7 +554,7 @@ final class Processor: @unchecked Sendable {
         m.pointee.inputDB = linToDB(inPeak)
         m.pointee.outputDB = linToDB(outPeak)
         m.pointee.compressionDB = bypass ? 0 : grMax
-        m.pointee.levelerDB = bypass ? 0 : levelerGainDB - duckDB - browserDuckDB
+        m.pointee.levelerDB = bypass ? 0 : levelerGainDB - excessDB - duckDB - browserDuckDB
         m.pointee.loudSegment = (!bypass && inLoudSegment) ? 1 : 0
         m.pointee.sceneSpeech = scSpeech
         m.pointee.sceneMusic = scMusic
@@ -487,6 +563,9 @@ final class Processor: @unchecked Sendable {
         m.pointee.effectiveBoostDB = bypass ? 0 : boost
         m.pointee.sampleRate = fs
         m.pointee.adMuted = (!bypass && muteAds) ? 1 : 0
+        m.pointee.actionDuckDB = bypass ? 0 : actionDuckDB
+        m.pointee.musicDuckDB = bypass ? 0 : musicDuckDB
+        m.pointee.loudDuckDB = bypass ? 0 : duckDB
 
         // Transparent-Modus: vollständiges Messpaket in den Ring (feste Größe, keine Allokation)
         let n = Float(max(frames, 1))
@@ -497,7 +576,7 @@ final class Processor: @unchecked Sendable {
         f.inRMSDB = powToDB(inSum / n)
         f.outRMSDB = powToDB(outSum / n)
         f.compressionDB = bypass ? 0 : grMax
-        f.levelerDB = bypass ? 0 : levelerGainDB
+        f.levelerDB = bypass ? 0 : levelerGainDB - excessDB
         f.adDuckDB = bypass ? 0 : duckDB
         f.actionDuckDB = bypass ? 0 : actionDuckDB
         f.browserDuckDB = bypass ? 0 : browserDuckDB

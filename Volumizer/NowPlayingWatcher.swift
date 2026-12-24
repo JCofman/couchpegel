@@ -141,6 +141,7 @@ struct NowPlayingAdLogic {
         if candidate.map({ same($0, info) }) != true { candidate = info; candidateSince = Date() }
         let stable = Date().timeIntervalSince(candidateSince)
         if baseline == nil || baseline!.app != info.app
+            || (baseline!.duration < 600 && info.duration >= 600)      // Vorspann-Werbung war zuerst da
             || (stable > 60 && info.duration >= 600) || stable > 300 {
             if baseline.map({ same($0, info) }) != true {
                 baseline = info
@@ -151,14 +152,12 @@ struct NowPlayingAdLogic {
 
         let titleChanged = info.title != b.title
         let durChanged = abs(info.duration - b.duration) > max(10, 0.05 * b.duration)
-        if titleChanged && info.duration > 0 && info.duration < 180 {
-            score = 0.95; reason = "anderer Titel, \(Int(info.duration)) s lang"
-        } else if !titleChanged && durChanged && info.duration > 0 && info.duration < 300 {
-            score = 0.85; reason = "Länge \(Int(b.duration)) → \(Int(info.duration)) s"
-        } else if titleChanged {
-            score = 0.5; reason = "anderer Titel: „\(info.title)“"
-        } else if durChanged {
-            score = 0.4; reason = "andere Länge: \(Int(info.duration)) s"
+        // Eindeutig nur: Mitten in einem langen Film meldet der Player plötzlich etwas in Spotlänge.
+        // Sonst (kurze Clips, Playlists) wäre jedes nächste kurze Video „Werbung“.
+        if b.duration >= 600 && info.duration >= 5 && info.duration <= 75 {
+            score = 0.95; reason = "\(Int(info.duration)) s statt \(Int(b.duration / 60)) min"
+        } else if titleChanged || durChanged {
+            score = info.duration >= 600 ? 0 : 0.3; reason = titleChanged ? "anderer Titel: „\(info.title)“" : "andere Länge: \(Int(info.duration)) s"
         } else {
             score = 0; reason = "Hauptinhalt"
         }

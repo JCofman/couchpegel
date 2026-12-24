@@ -94,12 +94,6 @@ final class SceneAnalyzer: NSObject, SNResultsObserving, @unchecked Sendable {
     private var framePosition: AVAudioFramePosition = 0
     private var buffer: AVAudioPCMBuffer?
     private var lastResult = Date.distantPast
-    private var sampleTap: ((UnsafePointer<Float>, Int, Double, SceneInfo) -> Void)?
-
-    /// laya-Experiment: bekommt dieselben Samples wie der Klassifizierer (auf der Analyse-Queue).
-    func setSampleTap(_ tap: ((UnsafePointer<Float>, Int, Double, SceneInfo) -> Void)?) {
-        queue.async { [self] in sampleTap = tap }
-    }
 
     init(shared: SharedState, ring: SampleRing) {
         self.shared = shared
@@ -157,9 +151,6 @@ final class SceneAnalyzer: NSObject, SNResultsObserving, @unchecked Sendable {
             buffer.frameLength = AVAudioFrameCount(n)
             analyzer.analyze(buffer, atAudioFramePosition: framePosition)
             framePosition += AVAudioFramePosition(n)
-            if let sampleTap, let format {
-                sampleTap(dst, n, format.sampleRate, shared.scene.pointee)
-            }
         }
         // Keine Ergebnisse mehr (z. B. Szenen-Erkennung aus / Stille)? Dann neutral werden.
         if Date().timeIntervalSince(lastResult) > 2 {

@@ -17,6 +17,7 @@ import os
 //        SharedState.params.adScore → Werbe-Wächter im Processor:
 //          • Schwelle sinkt (bis −3 dB), Abschnitt wird schneller als Werbung erkannt
 //          • ab 0,75 wird sofort abgesenkt ("Laute Abschnitte extra leiser"), auch ohne Lautstärkesprung
+//          • ab 0,85 stumm (nur bekannte Spots oder eindeutige Medien-Info erreichen das)
 //
 // Jedes Signal ist einzeln abschaltbar und im Transparent-Modus sichtbar.
 // Fingerabdrücke werden in ~/Library/Application Support/Volumizer/ad-fingerprints.bin gespeichert.
@@ -48,6 +49,7 @@ final class AdDetector: @unchecked Sendable {
 
     private let extractor = FingerprintExtractor()
     private let store = FingerprintStore()
+    private lazy var tracker = RepeatTracker(store: store)
     private let breaks = AdBreakDetector()
     private lazy var nowPlaying = NowPlayingWatcher(queue: queue)
     private var npLogic = NowPlayingAdLogic()
@@ -59,12 +61,12 @@ final class AdDetector: @unchecked Sendable {
     private var clipHashes: [FingerprintExtractor.Hash] = []
     private var clipStart = 0
     private var clipEvidence: Float = 0
-    private var clipFPHigh: Float = 0
     private var clipTicks: Float = 0
 
     private var fp: Float = 0
-    private var lastMatchTime = Date.distantPast
-    private var lastMatch: FingerprintMatch?
+    private var muteTime: Float = 0             // so lange ist der Werbe-Wert schon „sicher“
+    private var suppressed = false              // „Keine Werbung“ oder Zeitlimit: still, bis der Wert abfällt
+    private static let maxMuteSeconds: Float = 180
     private var ticks = 0
     private var hashCount = 0
     private var hps: Float = 0
@@ -88,7 +90,7 @@ final class AdDetector: @unchecked Sendable {
             let npChanged = nowPlayingOn != self.nowPlayingOn
             self.nowPlayingOn = nowPlayingOn
             if npChanged && timer != nil { nowPlayingOn ? nowPlaying.start() : nowPlaying.stop() }
-            if !repeatOn { fp = 0 }
+            if !repeatOn { fp = 0; tracker.reset() }
             if !breakOn { breaks.reset() }
             if !nowPlayingOn { npLogic.reset(); npSeen = false }
         }
@@ -117,16 +119,28 @@ final class AdDetector: @unchecked Sendable {
             timer?.cancel()
             timer = nil
             nowPlaying.stop()
-            fp = 0; breaks.reset(); npLogic.reset(); npSeen = false
+            fp = 0; tracker.reset(); breaks.reset(); npLogic.reset(); npSeen = false
+            muteTime = 0; suppressed = false
             shared.params.pointee.adScore = 0
             save()
             lock.withLock { $0 = AdStatus(clips: store.clips.count, adClips: store.adClipCount) }
         }
     }
 
+    /// Nutzer sagt „Keine Werbung“: sofort wieder Ton, Abschnitt nie mehr stumm schalten.
+    func rejectCurrent() {
+        queue.async { [self] in
+            tracker.rejectCurrent()
+            suppressed = true
+            shared.params.pointee.adScore = 0
+            save()
+        }
+    }
+
     func forgetAll() {
         queue.async { [self] in
             store.clearAll()
+            tracker.reset()
             save()
             publish()
         }
@@ -155,34 +169,30 @@ final class AdDetector: @unchecked Sendable {
         breaks.tick(dt: 0.1)
         ticks += 1
 
-        // Wiederholung: jede Sekunde die letzten 6 s gegen alles Frühere prüfen
-        if repeatOn && ticks % 10 == 0 {
+        // Wiederholung: zweimal pro Sekunde gegen alles Frühere prüfen (RepeatTracker.swift)
+        if repeatOn && ticks % 5 == 0 {
             let now = extractor.frameIndex
-            let window = Int(6 * FingerprintExtractor.framesPerSecond)
-            if let cut = recent.firstIndex(where: { $0.frame >= now - 3 * window }), cut > 0 {
-                recent.removeFirst(cut)
-            }
-            let lo = recent.firstIndex { $0.frame >= now - window } ?? recent.count
-            checkRepeat(recent[lo...])
-            hps = Float(hashCount); hashCount = 0
-        }
-        if !repeatOn || Date().timeIntervalSince(lastMatchTime) > 2 {
-            fp *= expf(-0.1 / 4)
-            if fp < 0.02 { fp = 0 }
+            let keep = now - Int(8 * FingerprintExtractor.framesPerSecond)
+            recent.removeAll { $0.frame < keep }
+            fp = tracker.step(recent: recent, frame: now, now: Date().timeIntervalSince1970)
+            if ticks % 10 == 0 { hps = Float(hashCount); hashCount = 0 }
         }
 
         let brk = breakOn ? breaks.score : 0
         let np = nowPlayingOn ? npLogic.score : 0
-        let combined = 1 - (1 - fp) * (1 - 0.6 * brk) * (1 - 0.9 * np)
+        var combined = 1 - (1 - fp) * (1 - 0.6 * brk) * (1 - 0.9 * np)
+        // Meldet der Browser zuverlässig „hier läuft gerade keine Werbung“, gilt das – kein Raten am Ton.
+        if shared.params.pointee.browserNoAd > 0.5 { combined = 0 }
+        // Sicherheitsnetz: Der Film darf nie minutenlang stumm bleiben.
+        if combined >= 0.85 { muteTime += 0.1 } else if combined < 0.6 { muteTime = 0; suppressed = false }
+        if muteTime > Self.maxMuteSeconds { suppressed = true }
+        if suppressed { combined = 0 }
         shared.params.pointee.adScore = combined
 
-        // Beweislage für den laufenden Abschnitt (zum Lernen): Werbe-Wächter aktiv ohne Fingerabdruck,
-        // oder Pause/Medien-Infos sprechen für Werbung.
-        let guardActive = shared.meters.pointee.loudSegment > 0.5
-        let other = 1 - (1 - 0.6 * brk) * (1 - 0.9 * np)
-        let evidence: Float = ((guardActive && fp < 0.3) || other >= 0.5) ? 1 : 0
-        clipEvidence += evidence
-        clipFPHigh += fp >= 0.9 ? 1 : 0
+        // Lernen nur aus sicheren Quellen (Browser-Signal, eindeutige Medien-Info). Lautstärke und
+        // Pausen zählen nicht: Die schlagen auch bei lauten Filmstellen an.
+        let certain = shared.params.pointee.browserAd > 0.5 || np >= 0.95
+        clipEvidence += certain ? 1 : 0
         clipTicks += 1
         finishClipIfNeeded()
 
@@ -192,22 +202,6 @@ final class AdDetector: @unchecked Sendable {
             publish()
         }
         if Date().timeIntervalSince(lastSave) > 120 { save() }
-    }
-
-    private func checkRepeat(_ q: ArraySlice<FingerprintExtractor.Hash>) {
-        guard let m = store.match(q) else { return }
-        let newEpisode = Date().timeIntervalSince(lastMatchTime) > 20
-        lastMatchTime = Date()
-        var isAd = m.isAd
-        if newEpisode {
-            let ev = clipTicks > 0 ? clipEvidence / clipTicks : 0
-            store.noteRepeat(m.clipID, adHintNow: ev)
-            isAd = store.clips[m.clipID]?.isAd ?? isAd
-        }
-        let s: Float = isAd ? 1 : min(0.55 + 0.35 * m.adHint + (m.otherSession ? 0.05 : 0), 0.9)
-        fp = max(fp, s)
-        lastMatch = m
-        lastMatch?.isAd = isAd
     }
 
     /// Alle ~10 s den abgelaufenen Abschnitt als Fingerabdruck speichern.
@@ -221,10 +215,10 @@ final class AdDetector: @unchecked Sendable {
         let part = clipHashes.filter { $0.frame >= clipStart && $0.frame < end }
         clipHashes.removeAll { $0.frame < end }
         let hint = clipTicks > 0 ? clipEvidence / clipTicks : 0
-        let isAd = clipTicks > 0 && clipFPHigh / clipTicks > 0.5   // bekannter Spot lief → Kopie auch als Werbung merken
+        let isAd = hint >= 0.8
         store.add(hashes: part, startFrame: clipStart, adHint: hint, isAd: isAd)
         clipStart = end
-        clipEvidence = 0; clipFPHigh = 0; clipTicks = 0
+        clipEvidence = 0; clipTicks = 0
     }
 
     private func npInfo(_ info: NowPlayingInfo) {
@@ -253,7 +247,7 @@ final class AdDetector: @unchecked Sendable {
         s.history = history
 
         if !repeatOn { s.repeatText = "aus" }
-        else if let m = lastMatch, Date().timeIntervalSince(lastMatchTime) < 10 {
+        else if let m = tracker.lastMatch, Date().timeIntervalSince1970 - tracker.lastMatchTime < 10 {
             let age = m.ageSeconds < 3600 ? "\(Int(m.ageSeconds / 60)) min" : (m.ageSeconds < 86_400 ? "\(Int(m.ageSeconds / 3600)) h" : "\(Int(m.ageSeconds / 86_400)) Tg.")
             s.repeatText = (m.isAd ? "bekannter Spot" : "lief schon mal") + " vor \(age) · \(m.votes)/\(m.queryHashes) Treffer"
         } else {
@@ -321,6 +315,7 @@ final class AdDetectionModel: ObservableObject {
         apply()
     }
 
+    func rejectCurrent() { detector.rejectCurrent() }
     func forgetLearned() { detector.forgetAll() }
 
     private func save() {

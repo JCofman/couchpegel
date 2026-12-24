@@ -223,12 +223,15 @@ struct FingerprintClip {
     var adHint: Float               // Anteil der Zeit, in der andere Signale "Werbung" meldeten
     var repeats: UInt16             // wie oft dieser Abschnitt später wieder lief
     var isAd: Bool
+    var never = false               // vom Nutzer als „keine Werbung“ markiert
     var hashes: [UInt32]            // Hash
     var times: [UInt32]             // absolute Spektrum-Nummer in der Sitzung
 }
 
 struct FingerprintMatch {
     var clipID: UInt32
+    var session: UInt32
+    var offset: Int64               // gespeicherte Zeit − aktuelle Zeit (Spektren)
     var votes: Int
     var queryHashes: Int
     var ageSeconds: Double          // wie lange der frühere Abschnitt her ist
@@ -239,9 +242,9 @@ struct FingerprintMatch {
 }
 
 final class FingerprintStore {
-    static let maxClips = 1800                   // ≈ 5 h Ton
+    static let maxClips = 4000                   // ≈ 11 h Ton
     static let maxAdClips = 500
-    static let keepPlainSeconds: Double = 3 * 24 * 3600
+    static let keepPlainSeconds: Double = 21 * 24 * 3600   // auch wer nur am Wochenende schaut, erkennt Spots wieder
     static var minAgeSameSession: Double = 240   // eigene letzte 4 min nie als Wiederholung werten
 
     private(set) var clips: [UInt32: FingerprintClip] = [:]
@@ -262,11 +265,11 @@ final class FingerprintStore {
     // MARK: Hinzufügen / Suchen
 
     @discardableResult
-    func add(hashes: [FingerprintExtractor.Hash], startFrame: Int, adHint: Float, isAd: Bool) -> UInt32? {
+    func add(hashes: [FingerprintExtractor.Hash], startFrame: Int, adHint: Float, isAd: Bool,
+             now: Double = Date().timeIntervalSince1970) -> UInt32? {
         guard hashes.count >= 30 else { return nil }       // (fast) Stille lohnt nicht
         let id = nextID
         nextID &+= 1
-        let now = Date().timeIntervalSince1970
         let clip = FingerprintClip(id: id, session: session, startFrame: UInt32(startFrame),
                                    created: now, lastSeen: now, adHint: adHint, repeats: 0, isAd: isAd,
                                    hashes: hashes.map(\.value), times: hashes.map { UInt32(truncatingIfNeeded: $0.frame) })
@@ -288,9 +291,8 @@ final class FingerprintStore {
     private var voteClip: [UInt64: UInt32] = [:]
 
     /// Sucht die letzten Sekunden in allem, was früher lief.
-    func match(_ query: ArraySlice<FingerprintExtractor.Hash>) -> FingerprintMatch? {
+    func match(_ query: ArraySlice<FingerprintExtractor.Hash>, now: Double) -> FingerprintMatch? {
         guard query.count >= 20 else { return nil }
-        let now = Date().timeIntervalSince1970
         votes.removeAll(keepingCapacity: true)
         voteClip.removeAll(keepingCapacity: true)
         for q in query {
@@ -317,27 +319,51 @@ final class FingerprintStore {
         }
         let minVotes = max(12, Int(Double(query.count) * 0.06))
         guard best >= minVotes, let cid = voteClip[bestKey], let c = clips[cid] else { return nil }
-        return FingerprintMatch(clipID: cid, votes: Int(best), queryHashes: query.count,
+        let offset = Int64(Int32(bitPattern: UInt32(truncatingIfNeeded: bestKey)))
+        return FingerprintMatch(clipID: cid, session: c.session, offset: offset, votes: Int(best), queryHashes: query.count,
                                 ageSeconds: now - c.created, otherSession: c.session != session,
                                 isAd: c.isAd, adHint: c.adHint, repeats: c.repeats)
     }
 
+    /// Treffer bei einem bekannten Versatz (±1 Spektrum). Zufallstreffer liegen dort praktisch bei 0.
+    func alignedVotes(_ query: ArraySlice<FingerprintExtractor.Hash>, session: UInt32, offset: Int64) -> Int {
+        var n = 0
+        for q in query {
+            guard let list = index[q.value] else { continue }
+            for p in list where abs(Int64(UInt32(truncatingIfNeeded: p)) - Int64(q.frame) - offset) <= 1 {
+                if clips[UInt32(p >> 32)]?.session == session { n += 1; break }
+            }
+        }
+        return n
+    }
+
+    /// Welcher gespeicherte Abschnitt deckt diese Zeit ab?
+    func clipID(session: UInt32, frame: Int64) -> UInt32? {
+        clips.values.first { $0.session == session && frame >= Int64($0.startFrame) && frame < Int64($0.startFrame) + 312 }?.id
+    }
+
     /// Ein früher gespeicherter Abschnitt lief erneut (einmal pro Wiederholung aufrufen).
-    func noteRepeat(_ id: UInt32, adHintNow: Float) {
+    func noteRepeat(_ id: UInt32, now: Double) {
         guard var c = clips[id] else { return }
         c.repeats &+= 1
-        c.lastSeen = Date().timeIntervalSince1970
-        c.adHint = max(c.adHint, adHintNow)
-        // Zum dritten Mal gehört, oder beim ersten Mal sprachen schon andere Signale für Werbung → Werbung.
-        if c.repeats >= 2 || c.adHint >= 0.5 { c.isAd = true }
+        c.lastSeen = now
+        if c.repeats >= 3 && !c.never { c.isAd = true }
         clips[id] = c
         dirty = true
     }
 
-    func markAd(_ id: UInt32) {
+    func markAd(_ id: UInt32, now: Double) {
+        guard var c = clips[id], !c.never else { return }
+        c.isAd = true
+        c.lastSeen = now
+        clips[id] = c
+        dirty = true
+    }
+
+    func markNever(_ id: UInt32) {
         guard clips[id] != nil else { return }
-        clips[id]!.isAd = true
-        clips[id]!.lastSeen = Date().timeIntervalSince1970
+        clips[id]!.never = true
+        clips[id]!.isAd = false
         dirty = true
     }
 
@@ -350,8 +376,8 @@ final class FingerprintStore {
     /// Alte normale Abschnitte und zu viele Werbe-Abschnitte entfernen, Index neu aufbauen.
     func prune() {
         let now = Date().timeIntervalSince1970
-        var plain = clips.values.filter { !$0.isAd && now - $0.created < FingerprintStore.keepPlainSeconds }
-        var ads = clips.values.filter(\.isAd)
+        var plain = clips.values.filter { !$0.isAd && !$0.never && now - $0.created < FingerprintStore.keepPlainSeconds }
+        var ads = clips.values.filter { $0.isAd || $0.never }
         plain.sort { $0.created > $1.created }
         ads.sort { $0.lastSeen > $1.lastSeen }
         let keepAds = Array(ads.prefix(FingerprintStore.maxAdClips))
@@ -369,10 +395,10 @@ final class FingerprintStore {
     func encode() -> Data {
         var d = Data()
         func put<T>(_ v: T) { withUnsafeBytes(of: v) { d.append(contentsOf: $0) } }
-        put(FingerprintStore.magic); put(UInt32(1)); put(UInt32(clips.count))
+        put(FingerprintStore.magic); put(UInt32(2)); put(UInt32(clips.count))
         for c in clips.values {
             put(c.id); put(c.session); put(c.startFrame); put(c.created); put(c.lastSeen)
-            put(c.adHint); put(c.repeats); put(UInt8(c.isAd ? 1 : 0)); put(UInt32(c.hashes.count))
+            put(c.adHint); put(c.repeats); put(UInt8(c.never ? 2 : (c.isAd ? 1 : 0))); put(UInt32(c.hashes.count))
             c.hashes.withUnsafeBytes { d.append(contentsOf: $0) }
             c.times.withUnsafeBytes { d.append(contentsOf: $0) }
         }
@@ -396,15 +422,18 @@ final class FingerprintStore {
             pos += n
             return a
         }
-        guard get(UInt32.self) == FingerprintStore.magic, get(UInt32.self) == 1,
+        guard get(UInt32.self) == FingerprintStore.magic, let version = get(UInt32.self), version == 1 || version == 2,
               let count = get(UInt32.self) else { return }
         for _ in 0..<count {
             guard let id = get(UInt32.self), let s = get(UInt32.self), let sf = get(UInt32.self),
                   let cr = get(Double.self), let ls = get(Double.self), let ah = get(Float.self),
                   let rp = get(UInt16.self), let ad = get(UInt8.self), let n = get(UInt32.self),
                   let hs = getArray(Int(n)), let ts = getArray(Int(n)) else { break }
+            // Version 1 hat laute Filmstellen fälschlich als Werbung gelernt → Urteile verwerfen, Ton behalten
+            let old = version == 1
             insert(FingerprintClip(id: id, session: s, startFrame: sf, created: cr, lastSeen: ls,
-                                   adHint: ah, repeats: rp, isAd: ad != 0, hashes: hs, times: ts))
+                                   adHint: old ? 0 : ah, repeats: old ? 0 : rp, isAd: !old && ad == 1,
+                                   never: !old && ad == 2, hashes: hs, times: ts))
         }
         prune()
         dirty = false

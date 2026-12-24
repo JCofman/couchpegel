@@ -6,7 +6,7 @@ Volumizer ist eine Menüleisten-App für den Mac und macht genau drei Dinge, ega
 
 1. **Action leiser:** Schüsse, Explosionen und Kampfszenen werden innerhalb von Millisekunden gedämpft. Eine Szenen-Erkennung (Apple SoundAnalysis, läuft auf dem Mac) erkennt Action und dämpft dann zusätzlich.
 2. **Dialoge lauter:** Der Sprachbereich wird nur dann angehoben, wenn wirklich gesprochen wird. Musik und Geräusche werden nicht mit lauter.
-3. **Werbung stumm:** Bei Werbung wird der Ton stumm geschaltet und danach automatisch wieder eingeschaltet. Die Werbung meldet die Chrome-Erweiterung (`browser-extension/`, YouTube/Prime/Netflix) exakt. Ohne Erweiterung erkennt die App Werbespots am Ton-Fingerabdruck (ab dem zweiten Mal) und an den Medien-Infos von macOS; stumm geschaltet wird erst bei sicherer Erkennung (≥ 85 %), sonst nur leiser geregelt.
+3. **Werbung stumm:** Bei Werbung wird der Ton stumm geschaltet und danach automatisch wieder eingeschaltet. Verlässlich geht das mit der Chrome-Erweiterung (`browser-extension/`, YouTube/Prime/Netflix). Ohne sie erkennt die App nur Spots, die sie schon als Werbung gelernt hat oder die in einem Block mit anderen bekannten Spots laufen; ein Spot, der zum ersten Mal läuft, bleibt hörbar. Fehlalarm: „Keine Werbung – Ton an“ im Menü. Protokoll der Entscheidungen: `~/Library/Logs/Volumizer/entscheidungen.log`. Offline-Tests: `./tests/run.sh`.
 
 Alles andere (laya-Experiment, Transparent-Modus, A/B-Vergleich, Feinregler) steckt hinter dem **Debug**-Schalter unten im Menü und ist standardmäßig aus.
 
@@ -150,14 +150,12 @@ Wenn nur die Command Line Tools installiert sind:
 
 Für die iPhone-App wird weiterhin Xcode benötigt.
 
-## laya-Experiment (nur im Debug-Modus)
+## laya-Experiment (Debug-Anzeige, Werbung am Bild)
 
-`tools/laya-sidecar/` enthält einen Python-Sidecar (venv mit Python 3.12 via `uv`, `pip install laya`).
-Die App startet ihn, wenn im Menü „laya-Test (Debug-Anzeige)" an ist, und schickt alle ~6 s ein Mono-Fenster
-plus die SoundAnalysis-Werte. laya hört nicht selbst: Whisper (`openai/whisper-small`, Deutsch) transkribiert,
-dann beantwortet laya (vega 0.8B) die Frage „dialog / action / musik / werbung / ruhig". Nur Anzeige, steuert nichts.
-Log: `~/Library/Logs/Volumizer-laya.log`. Neu einrichten:
-`cd tools/laya-sidecar && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python laya`
-Zusätzlich holt `FrameGrabber.swift` alle 3 s ein Standbild (ScreenCaptureKit, braucht die Erlaubnis
-„Bildschirmaufnahme") und laya entscheidet ein zweites Mal mit Bild + Text („+ Bild“-Zeile). Ist das Bild schwarz
-(DRM bei Netflix/Prime), wird das angezeigt und nur der Ton bewertet. Dafür: `uv pip install --python .venv/bin/python "laya[vision]"`.
+Debug › „laya-Werbetest am Bild“. `FrameGrabber.swift` holt alle 2 s ein 448-px-Standbild (ScreenCaptureKit,
+braucht die Erlaubnis „Bildschirmaufnahme“) und berechnet nur Helligkeit und Änderung (16×9-Miniatur).
+laya (`tools/laya-sidecar/sidecar.py`, vega 0.8B, kein Whisper, kein Ton) sieht nur hin, wenn das Bild nach
+Schwarz wieder sichtbar wird, bei einem deutlichen Szenenwechsel (höchstens alle 6 s) oder zur Kontrolle alle 45 s.
+Ist Werbung sicher erkannt (≥ 70 %), nur noch Kontrolle alle 30 s. Antwort: werbung/film, ~130 ms, ~1,7 GB RAM.
+Schwarzes Bild (DRM-Film) = laya pausiert. Steuert nichts, zeigt nur an. Log: `~/Library/Logs/Volumizer-laya.log`.
+Neu einrichten: `cd tools/laya-sidecar && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python "laya[vision]"`

@@ -34,11 +34,6 @@ final class AudioEngine {
     /// Wird aufgerufen, wenn sich das Ausgabegerät ändert und neu gestartet wurde (oder ein Fehler auftrat).
     var onStateChange: ((Error?) -> Void)?
 
-    /// laya-Experiment: Samples der Szenen-Erkennung abgreifen (nicht Echtzeit).
-    func setSceneSampleTap(_ tap: ((UnsafePointer<Float>, Int, Double, SceneInfo) -> Void)?) {
-        sceneAnalyzer.setSampleTap(tap)
-    }
-
     // MARK: Start / Stop
 
     func start(source: AudioSource) throws {

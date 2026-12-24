@@ -31,7 +31,8 @@ async function report(tabId) {
   const ago = netHits[tabId] ? Math.round((Date.now() - netHits[tabId]) / 1000) : null;
   const net = ago !== null && ago < 60 ? ` · Netz-Hinweis vor ${ago} s` : "";
   const on = await enabled();
-  const body = { tab: String(tabId), site: t.site, ad: on && t.ad, reason: (t.reason || "") + net, title: t.title };
+  const body = { tab: String(tabId), site: t.site, ad: on && t.ad, reason: (t.reason || "") + net, title: t.title,
+    playing: !!t.playing, trusted: on && !!t.trusted };
   try {
     const r = await fetch(APP + "/ad", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     appOk = r.ok;
@@ -44,7 +45,8 @@ async function report(tabId) {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === "ad-state" && sender.tab) {
-    tabs[sender.tab.id] = { site: msg.site, ad: msg.ad, reason: msg.reason, title: msg.title };
+    tabs[sender.tab.id] = { site: msg.site, ad: msg.ad, reason: msg.reason, title: msg.title,
+      playing: msg.playing, trusted: msg.trusted };
     report(sender.tab.id);
   } else if (msg.type === "popup") {
     sendResponse({ appOk, tabs, netHits });
@@ -56,5 +58,13 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
     tabs[tabId].ad = false;
     await report(tabId);
     delete tabs[tabId];
+  }
+});
+
+// Nach Installation/Update sofort in schon offenen Tabs aktiv sein (sonst erst nach dem Neuladen der Seite).
+chrome.runtime.onInstalled.addListener(async () => {
+  const [{ matches, js }] = chrome.runtime.getManifest().content_scripts;
+  for (const tab of await chrome.tabs.query({ url: matches })) {
+    chrome.scripting.executeScript({ target: { tabId: tab.id }, files: js }).catch(() => {});
   }
 });
