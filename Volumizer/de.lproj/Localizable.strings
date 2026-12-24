@@ -15,7 +15,6 @@
 "Vergleich: du hörst gerade den Originalton" = "Vergleich: du hörst gerade den Originalton";
 "An – Action leiser, Dialoge lauter" = "An – Action leiser, Dialoge lauter";
 "Volumizer ein- oder ausschalten" = "Volumizer ein- oder ausschalten";
-"Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten." = "Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten.";
 "Einstellungen öffnen" = "Einstellungen öffnen";
 "Neu starten" = "Neu starten";
 "Chrome-Erweiterung nicht verbunden. Ohne sie wird neue Werbung meist nicht erkannt. In Chrome unter chrome://extensions den Entwicklermodus an, „Entpackte Erweiterung laden“ und diesen Ordner wählen, dann den Film-Tab neu laden." = "Chrome-Erweiterung nicht verbunden. Ohne sie wird neue Werbung meist nicht erkannt. In Chrome unter chrome://extensions den Entwicklermodus an, „Entpackte Erweiterung laden“ und diesen Ordner wählen, dann den Film-Tab neu laden.";
@@ -70,14 +69,12 @@
 "Anzeige" = "Anzeige";
 "Live-Anzeige: Original und bearbeitet" = "Live-Anzeige: Original und bearbeitet";
 "Menü bleibt offen und zeigt beide Signale nebeneinander" = "Menü bleibt offen und zeigt beide Signale nebeneinander";
-"Verbundene iPhone-Fernbedienungen" = "Verbundene iPhone-Fernbedienungen";
 "Overlay über dem Video und Feinregler einblenden" = "Overlay über dem Video und Feinregler einblenden";
 "Beenden" = "Beenden";
 "Pausiert – der Film ist kopiergeschützt, das Bild ist schwarz" = "Pausiert – der Film ist kopiergeschützt, das Bild ist schwarz";
 "Kein Film-Fenster zu sehen" = "Kein Film-Fenster zu sehen";
 "Sieht nach Werbung aus (%lld %%) – schaltet noch nichts" = "Sieht nach Werbung aus (%lld %%) – schaltet noch nichts";
 "Sieht nach Film aus" = "Sieht nach Film aus";
-"Nicht installiert (siehe README, laya-Experiment)" = "Nicht installiert (siehe README, laya-Experiment)";
 "Funktioniert gerade nicht – Details unter Debug" = "Funktioniert gerade nicht – Details unter Debug";
 "Startet …" = "Startet …";
 "Bild" = "Bild";
@@ -224,3 +221,9 @@
 "%lld s statt %lld min" = "%lld s statt %lld min";
 "anderer Titel: „%@“" = "anderer Titel: „%@“";
 "andere Länge: %lld s" = "andere Länge: %lld s";
+"Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten. Schon eingeschaltet? Dann den Eintrag mit „−“ entfernen und neu erlauben." = "Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten. Schon eingeschaltet? Dann den Eintrag mit „−“ entfernen und neu erlauben.";
+"Nicht installiert (siehe docs/DEVELOPMENT.md)" = "Nicht installiert (siehe docs/DEVELOPMENT.md)";
+"Dieser Mac hat zu wenig Arbeitsspeicher (mindestens 16 GB)" = "Dieser Mac hat zu wenig Arbeitsspeicher (mindestens 16 GB)";
+"Zu wenig freier Speicherplatz (mindestens 10 GB)" = "Zu wenig freier Speicherplatz (mindestens 10 GB)";
+"Pausiert – gerade zu wenig freier Arbeitsspeicher" = "Pausiert – gerade zu wenig freier Arbeitsspeicher";
+"Braucht rund 2 GB Arbeitsspeicher." = "Braucht rund 2 GB Arbeitsspeicher.";

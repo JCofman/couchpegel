@@ -11,7 +11,7 @@ cp -R Volumizer/*.lproj "$APP/Contents/Resources/"
 swiftc -O -parse-as-library -swift-version 5 \
   -target arm64-apple-macos14.2 \
   -module-name Volumizer \
-  Volumizer/*.swift Shared/*.swift \
+  Volumizer/*.swift \
   -o "$APP/Contents/MacOS/Volumizer"
 
 sed -e 's/$(EXECUTABLE_NAME)/Volumizer/' \
@@ -55,6 +55,7 @@ CNF
   rm -rf "$TMP"
   echo "Signatur-Zertifikat angelegt: $KC"
 fi
+chmod 700 "$SIGN_DIR"                              # andere Benutzer dieses Macs dürfen nicht an den Schlüssel
 security unlock-keychain -p "$KC_PW" "$KC"
 codesign --force --keychain "$KC" --sign "$IDENTITY" "$APP"
 echo "Fertig: $APP"

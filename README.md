@@ -67,11 +67,14 @@ Volumizer has no account, no analytics and no server of its own.
 
 - **Audio** is processed live on your Mac and not recorded. To recognize repeated ads, the app stores acoustic fingerprints (hashes, not audio) in `~/Library/Application Support/Volumizer/`.
 - **A log** of mute decisions, without film titles, is kept in `~/Library/Logs/Volumizer/entscheidungen.log`.
-- **The Chrome extension** sends the site, the tab title and the ad state only to the app on `127.0.0.1:47823`. Websites cannot use that address.
+- **The Chrome extension** sends the site and the ad state only to the app on `127.0.0.1:47823`. Websites cannot use that address.
 - **Now-playing information** from macOS is read as an extra hint for ads.
 - **The optional [picture check](docs/DEVELOPMENT.md#optional-ad-check-on-the-picture)** looks at small screen images on your Mac. It needs the Screen Recording permission. Setting it up downloads packages from PyPI and models from Hugging Face.
-- **The iPhone remote has no pairing yet.** While the app runs, any device on the same network could change its settings or the Mac's volume. Keep this in mind on shared Wi-Fi.
 
 ## For developers
 
 [Technical details](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+## License
+
+[MIT](LICENSE)

@@ -2,21 +2,16 @@ import Foundation
 import SwiftUI
 import AppKit
 
-// `Preset` steht in Shared/RemoteProtocol.swift und wird auch von der iPhone-App genutzt.
-
 @MainActor
 final class AppModel: ObservableObject {
     private let engine = AudioEngine()
-    private let remote = RemoteServer()
     private let defaults = UserDefaults.standard
-    private let macName = AudioSystem.computerName()
 
     // Status
     @Published private(set) var isRunning = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var outputDevice = ""
     @Published private(set) var apps: [AudioApp] = []
-    @Published private(set) var remoteClients = 0
     @Published var selectedSourceID: String = "system" {
         didSet {
             frames.setSource(bundleID: selectedSourceID == "system" ? nil : selectedSourceID)
@@ -60,7 +55,7 @@ final class AppModel: ObservableObject {
     // MARK: Was der Nutzer tun muss (wird oben im Menü gezeigt)
 
     /// Bild-Check ist an, aber macOS erlaubt keine Bildschirmaufnahme.
-    var screenCaptureMissing: Bool { layaOn && !CGPreflightScreenCaptureAccess() }
+    var screenCaptureMissing: Bool { layaOn && layaUnavailable == nil && !CGPreflightScreenCaptureAccess() }
     /// Werbung soll stumm, aber die Chrome-Erweiterung meldet sich nicht.
     var extensionMissing: Bool { isRunning && adMute && browserAdOn && browserServerUp && liveBrowserTabs.isEmpty }
 
@@ -100,6 +95,13 @@ final class AppModel: ObservableObject {
     @Published private(set) var layaStatus = ""
     @Published private(set) var layaResult: LayaResult?
     @Published private(set) var layaFrame = LayaFrameInfo()
+    /// Warum der Bild-Check auf diesem Mac nicht geht (nil = geht).
+    @Published private(set) var layaUnavailable: String?
+    /// Warum er gerade pausiert, obwohl er eingeschaltet ist (nil = läuft).
+    @Published private(set) var layaPaused: String?
+    private var layaRunning = false
+    private var memoryTight = false
+    private let memoryPressure = DispatchSource.makeMemoryPressureSource(eventMask: [.normal, .warning, .critical], queue: .main)
     private let laya = LayaClient()
     private let frames = FrameGrabber()
 
@@ -153,7 +155,6 @@ final class AppModel: ObservableObject {
     // Pegelanzeige
     @Published private(set) var meters = DSPMeters()
     private var meterTimer: Timer?
-    private var remoteTimer: Timer?
 
     init() {
         let d = UserDefaults.standard
@@ -173,7 +174,11 @@ final class AppModel: ObservableObject {
         sceneDetection = d.bool(forKey: "sceneDetection")
         adMute = d.bool(forKey: "adMute")
         debugMode = d.bool(forKey: "debugMode")
-        // Bild-Check (laya) ist ein Experiment: für neue Nutzer aus, wer ihn anhat, behält ihn.
+        // Bild-Check (laya) nur auf Wunsch: einmalig für alle ausschalten, die ihn über die alte Vorgabe anhatten.
+        if !d.bool(forKey: "layaOptInV1") {
+            d.set(true, forKey: "layaOptInV1")
+            d.set(false, forKey: "layaOn")
+        }
         layaOn = d.bool(forKey: "layaOn")
         // Wer Volumizer schon einmal benutzt hat, braucht keine Begrüßung.
         welcomeDone = d.bool(forKey: "welcomeDone") || d.object(forKey: "runningOn") != nil
@@ -188,7 +193,6 @@ final class AppModel: ObservableObject {
             Task { @MainActor in self?.engineChanged(error) }
         }
         refreshApps()
-        setUpRemote()
 
         // War Volumizer beim letzten Beenden an, läuft es nach einem Neustart gleich weiter.
         // Debug-Startoptionen: `open build/Volumizer.app --args --autostart --snapshot /tmp/t.png`
@@ -218,11 +222,11 @@ final class AppModel: ObservableObject {
             outputDevice = engine.outputDeviceName
             startMeters()
             ads.engineDidChange(running: true)
+            layaSoon()
         } catch {
             isRunning = false
             errorMessage = error.localizedDescription
         }
-        broadcastState()
     }
 
     func stop() {
@@ -233,7 +237,12 @@ final class AppModel: ObservableObject {
         meterTimer = nil
         meters = DSPMeters()
         ads.engineDidChange(running: false)
-        broadcastState()
+        layaSoon()
+    }
+
+    /// Erst nach dem aktuellen Durchlauf, damit ein Quellenwechsel (aus + an) laya nicht neu lädt.
+    private func layaSoon() {
+        DispatchQueue.main.async { [weak self] in self?.updateLaya() }
     }
 
     func refreshApps() {
@@ -271,15 +280,34 @@ final class AppModel: ObservableObject {
         laya.sounds = { shared.scene.pointee }
         let client = laya
         frames.onFrame = { frame in client.handle(frame: frame) }
+        // Wird der Speicher knapp, macht laya Platz und kommt danach von selbst wieder.
+        memoryPressure.setEventHandler { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.memoryTight = self.memoryPressure.data != .normal
+                self.updateLaya()
+            }
+        }
+        memoryPressure.activate()
         updateLaya()
     }
 
     /// laya schaut nur aufs Standbild (kein Ton, kein Whisper) und nur, wenn sich am Bild etwas tut.
+    /// Läuft nur, wenn eingeschaltet, Volumizer an ist und der Mac genug Reserven hat.
     private func updateLaya() {
-        if layaOn {
+        layaUnavailable = LayaResources.unavailableReason()
+        layaPaused = nil
+        if layaOn && isRunning && layaUnavailable == nil {
+            if memoryTight || (!layaRunning && LayaResources.freeGB < LayaResources.minFreeGB) {
+                layaPaused = L("Pausiert – gerade zu wenig freier Arbeitsspeicher")
+            }
+        }
+        if layaOn && isRunning && layaUnavailable == nil && layaPaused == nil {
+            layaRunning = true
             laya.start()
             frames.start()
         } else {
+            layaRunning = false
             laya.stop()
             frames.stop()
             layaStatus = ""
@@ -368,73 +396,6 @@ final class AppModel: ObservableObject {
         objectWillChange.send()
     }
 
-    // MARK: Fernbedienung (iPhone)
-
-    private func setUpRemote() {
-        remote.onCommand = { [weak self] command in
-            MainActor.assumeIsolated { self?.handle(command) }
-        }
-        remote.onClientsChanged = { [weak self] count in
-            MainActor.assumeIsolated { self?.remoteClients = count }
-        }
-        remote.onClientReady = { [weak self] in
-            MainActor.assumeIsolated { self?.broadcastState() }
-        }
-        remote.start(name: macName)
-
-        // Pegel und Mac-Lautstärke 4× pro Sekunde an verbundene iPhones schicken
-        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.remoteClients > 0 else { return }
-                self.broadcastState()
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        remoteTimer = timer
-    }
-
-    private func handle(_ command: RemoteCommand) {
-        if let preset = command.preset { apply(preset) }
-        if let v = command.processingOn { processingOn = v }
-        if let v = command.dialogBoost { dialogBoost = min(max(v, 0), 10) }
-        if let v = command.nightMode { nightMode = min(max(v, 0), 1) }
-        if let v = command.levelerOn { levelerOn = v }
-        if let v = command.adDuck { adDuck = min(max(v, 0), 15) }
-        if let v = command.outputGain { outputGain = min(max(v, -12), 6) }
-        if let v = command.systemVolume { AudioSystem.setSystemVolume(v) }
-        if let run = command.running, run != isRunning { run ? start() : stop() }
-        broadcastState()
-    }
-
-    private func broadcastState() {
-        guard remoteClients > 0 else { return }
-        let m = engine.shared.meters.pointee
-        let sourceName = selectedSourceID == "system"
-            ? L("Gesamter Mac-Ton")
-            : (apps.first { $0.id == selectedSourceID }?.name ?? selectedSourceID)
-
-        var state = RemoteState()
-        state.macName = macName
-        state.isRunning = isRunning
-        state.processingOn = processingOn
-        state.dialogBoost = dialogBoost
-        state.nightMode = nightMode
-        state.levelerOn = levelerOn
-        state.adDuck = adDuck
-        state.outputGain = outputGain
-        state.systemVolume = AudioSystem.systemVolume()
-        state.activePreset = activePreset
-        state.sourceName = sourceName
-        state.outputDevice = isRunning ? outputDevice : AudioSystem.deviceName((try? AudioSystem.defaultOutputDevice()) ?? .unknown)
-        state.errorMessage = errorMessage
-        state.inputDB = isRunning ? m.inputDB : -100
-        state.outputDB = isRunning ? m.outputDB : -100
-        state.compressionDB = isRunning ? m.compressionDB : 0
-        state.levelerDB = isRunning ? m.levelerDB : 0
-        state.loudSegment = isRunning && m.loudSegment > 0.5
-        remote.broadcast(state)
-    }
-
     // MARK: Intern
 
     private func currentSource() throws -> AudioSource {
@@ -458,7 +419,6 @@ final class AppModel: ObservableObject {
         } else {
             outputDevice = engine.outputDeviceName
         }
-        broadcastState()
     }
 
     private func push() {

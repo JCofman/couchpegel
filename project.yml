@@ -4,7 +4,6 @@ options:
   developmentLanguage: en
   deploymentTarget:
     macOS: "14.2"
-    iOS: "17.0"
 targets:
   # Mac-App (Menüleiste): greift den Ton ab und bearbeitet ihn
   Volumizer:
@@ -12,7 +11,6 @@ targets:
     platform: macOS
     sources:
       - path: Volumizer
-      - path: Shared
     info:
       path: Volumizer/Info.plist
       properties:
@@ -22,8 +20,6 @@ targets:
         LSUIElement: true
         LSMinimumSystemVersion: "14.2"
         NSAudioCaptureUsageDescription: "Volumizer adjusts the sound of films and series: louder dialogue, quieter explosions and ads."
-        NSLocalNetworkUsageDescription: "So you can control Volumizer with the iPhone app."
-        NSBonjourServices: ["_volumizer._tcp"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.volumizer
@@ -34,32 +30,3 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         ENABLE_HARDENED_RUNTIME: NO
         GENERATE_INFOPLIST_FILE: NO
-
-  # iPhone-/iPad-App: Fernbedienung
-  VolumizerRemote:
-    type: application
-    platform: iOS
-    sources:
-      - path: VolumizerRemote
-      - path: Shared
-    info:
-      path: VolumizerRemote/Info.plist
-      properties:
-        CFBundleDisplayName: Volumizer
-        UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        NSLocalNetworkUsageDescription: "Volumizer sucht deinen Mac im WLAN, damit du den Ton fernsteuern kannst."
-        NSBonjourServices: ["_volumizer._tcp"]
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.volumizer.remote
-        MARKETING_VERSION: "0.2"
-        CURRENT_PROJECT_VERSION: "2"
-        SWIFT_VERSION: "5.0"
-        TARGETED_DEVICE_FAMILY: "1,2"
-        CODE_SIGN_STYLE: Automatic
-        GENERATE_INFOPLIST_FILE: NO
-        # Für das echte iPhone: hier deine Team-ID eintragen oder in Xcode unter
-        # Signing & Capabilities dein Apple-Konto auswählen.
-        DEVELOPMENT_TEAM: ""

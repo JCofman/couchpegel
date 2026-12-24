@@ -1,16 +1,35 @@
 import SwiftUI
 import AppKit
 
+/// Höhe des Menüinhalts. Kein @State: dessen Makro fehlt in den Command Line Tools.
+final class MenuSize: ObservableObject {
+    @Published var height: CGFloat = 500
+}
+
 struct MenuView: View {
     @ObservedObject var model: AppModel
+    @StateObject private var size = MenuSize()
 
     var body: some View {
-        Group {
-            if model.welcomeDone { menu } else { WelcomeView(model: model) }
+        // Höher als der Bildschirm? Dann scrollen, sonst schneidet macOS den Kopf mit dem Schalter ab.
+        ScrollView(.vertical) {
+            Group {
+                if model.welcomeDone { menu } else { WelcomeView(model: model) }
+            }
+            .padding(16)
+            .frame(width: width)
+            .background(GeometryReader { g in
+                Color.clear
+                    .onAppear { size.height = g.size.height }
+                    .onChange(of: g.size.height) { _, h in size.height = h }
+            })
         }
-        .padding(16)
-        .frame(width: model.transparentMode ? 560 : 340)
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(width: width, height: min(size.height, maxHeight))
     }
+
+    private var width: CGFloat { model.transparentMode ? 560 : 340 }
+    private var maxHeight: CGFloat { max(300, (NSScreen.main?.visibleFrame.height ?? 800) - 24) }
 
     private var menu: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -64,7 +83,7 @@ struct MenuView: View {
         }
         if model.screenCaptureMissing {
             NoticeBox(icon: "rectangle.dashed.badge.record", color: .orange,
-                      text: L("Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten.")) {
+                      text: L("Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten. Schon eingeschaltet? Dann den Eintrag mit „−“ entfernen und neu erlauben.")) {
                 Button(L("Einstellungen öffnen")) { model.openScreenCaptureSettings() }
                 Button(L("Neu starten")) { model.relaunch() }
             }
@@ -175,7 +194,7 @@ struct MenuView: View {
                     } else if model.sceneDetection {
                         SceneRow(meters: model.meters, showNumbers: model.debugMode)
                     }
-                    if model.layaOn && !model.screenCaptureMissing {
+                    if model.layaOn && model.layaUnavailable == nil && model.layaPaused == nil && !model.screenCaptureMissing {
                         PictureCheckRow(status: model.layaStatus, result: model.layaResult, frame: model.layaFrame)
                     }
                 }
@@ -243,7 +262,10 @@ struct MenuView: View {
             }
             AdMasterToggle(ads: model.ads)
             Toggle(L("Werbung auch am Bild erkennen (Test)"), isOn: $model.layaOn)
+                .disabled(model.layaUnavailable != nil && !model.layaOn)
                 .help(L("laya schaut sich alle paar Sekunden das Bild an und sagt, ob es nach Werbung aussieht. Im Moment wird das nur angezeigt und schaltet noch nichts stumm. Braucht die Erlaubnis „Bildschirmaufnahme“."))
+            Text(model.layaUnavailable ?? model.layaPaused ?? L("Braucht rund 2 GB Arbeitsspeicher."))
+                .font(.caption2).foregroundStyle(.secondary)
 
             group(L("Lautstärke"))
             Toggle(L("Lautstärke über längere Zeit angleichen"), isOn: $model.levelerOn)
@@ -274,11 +296,6 @@ struct MenuView: View {
             if model.isRunning, !model.outputDevice.isEmpty {
                 Label(model.outputDevice, systemImage: "hifispeaker")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            if model.remoteClients > 0 {
-                Label("\(model.remoteClients)", systemImage: "iphone")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .help(L("Verbundene iPhone-Fernbedienungen"))
             }
             Spacer()
             Toggle(isOn: $model.debugMode) {
@@ -353,7 +370,6 @@ struct PictureCheckRow: View {
             }
             return (L("Sieht nach Film aus"), .secondary)
         }
-        if status.hasPrefix("Sidecar nicht gefunden") { return (L("Nicht installiert (siehe README, laya-Experiment)"), .orange) }
         if status.hasPrefix("Fehler") || status.contains("fehlgeschlagen") || status.contains("beendet") {
             return (L("Funktioniert gerade nicht – Details unter Debug"), .orange)
         }
@@ -502,7 +518,6 @@ struct BrowserRow: View {
                             .font(.caption2.monospaced()).foregroundStyle(t.ad ? .pink : .secondary).lineLimit(1)
                         if let s = t.adSince { Text(String(format: "%.0f s", Date().timeIntervalSince(s))).font(.caption2.monospaced()) }
                         Spacer()
-                        Text(t.title).font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
                     }
                     .padding(.leading, 70)
                 }

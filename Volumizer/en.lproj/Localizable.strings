@@ -15,7 +15,6 @@
 "Vergleich: du hörst gerade den Originalton" = "Comparing: you hear the original sound";
 "An – Action leiser, Dialoge lauter" = "On – quieter action, louder dialogue";
 "Volumizer ein- oder ausschalten" = "Turn Volumizer on or off";
-"Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten." = "The picture check needs the Screen Recording permission. Turn it on, then restart Volumizer.";
 "Einstellungen öffnen" = "Open Settings";
 "Neu starten" = "Restart";
 "Chrome-Erweiterung nicht verbunden. Ohne sie wird neue Werbung meist nicht erkannt. In Chrome unter chrome://extensions den Entwicklermodus an, „Entpackte Erweiterung laden“ und diesen Ordner wählen, dann den Film-Tab neu laden." = "Chrome extension not connected. Without it, new ads usually aren't recognized. In Chrome, open chrome://extensions, turn on Developer mode, click “Load unpacked” and choose this folder. Then reload the tab with your film.";
@@ -70,14 +69,12 @@
 "Anzeige" = "Display";
 "Live-Anzeige: Original und bearbeitet" = "Live view: original and adjusted";
 "Menü bleibt offen und zeigt beide Signale nebeneinander" = "Keeps the menu open and shows both signals side by side";
-"Verbundene iPhone-Fernbedienungen" = "Connected iPhone remotes";
 "Overlay über dem Video und Feinregler einblenden" = "Show the overlay on the video and the fine tuning";
 "Beenden" = "Quit";
 "Pausiert – der Film ist kopiergeschützt, das Bild ist schwarz" = "Paused – the film is copy-protected, the picture is black";
 "Kein Film-Fenster zu sehen" = "No film window visible";
 "Sieht nach Werbung aus (%lld %%) – schaltet noch nichts" = "Looks like an ad (%lld %%) – mutes nothing yet";
 "Sieht nach Film aus" = "Looks like the film";
-"Nicht installiert (siehe README, laya-Experiment)" = "Not installed (see docs/DEVELOPMENT.md)";
 "Funktioniert gerade nicht – Details unter Debug" = "Not working right now – details under Debug";
 "Startet …" = "Starting …";
 "Bild" = "Picture";
@@ -224,3 +221,9 @@
 "%lld s statt %lld min" = "%lld s instead of %lld min";
 "anderer Titel: „%@“" = "different title: “%@”";
 "andere Länge: %lld s" = "different length: %lld s";
+"Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten. Schon eingeschaltet? Dann den Eintrag mit „−“ entfernen und neu erlauben." = "The picture check needs the Screen Recording permission. Turn it on, then restart Volumizer. Already on? Remove the entry with “−” and allow it again.";
+"Nicht installiert (siehe docs/DEVELOPMENT.md)" = "Not installed (see docs/DEVELOPMENT.md)";
+"Dieser Mac hat zu wenig Arbeitsspeicher (mindestens 16 GB)" = "This Mac has too little memory (at least 16 GB)";
+"Zu wenig freier Speicherplatz (mindestens 10 GB)" = "Too little free disk space (at least 10 GB)";
+"Pausiert – gerade zu wenig freier Arbeitsspeicher" = "Paused – too little free memory right now";
+"Braucht rund 2 GB Arbeitsspeicher." = "Uses about 2 GB of memory.";

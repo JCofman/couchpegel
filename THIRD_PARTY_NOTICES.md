@@ -1,6 +1,6 @@
 # Third-party notices
 
-The Mac app, the iPhone remote and the Chrome extension contain no third-party code. They use only Apple's system frameworks and the browser's own APIs.
+The Mac app and the Chrome extension contain no third-party code. They use only Apple's system frameworks and the browser's own APIs.
 
 ## Optional picture check
 
