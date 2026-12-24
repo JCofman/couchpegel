@@ -75,7 +75,9 @@ final class AppModel: ObservableObject {
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", path]
         try? p.run()
+        let wasRunning = isRunning
         stop()
+        defaults.set(wasRunning, forKey: "runningOn")     // nach dem Neustart gleich weiterlaufen
         NSApp.terminate(nil)
     }
 
