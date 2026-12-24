@@ -8,7 +8,8 @@ rm -rf "$R"; mkdir -p "$R"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 git archive HEAD | tar -x -C "$T"
 (cd "$T" && COUCHPEGEL_BUNDLE_ID=io.github.jcofman.couchpegel ./build-mac.sh)
-ditto -c -k --keepParent "$T/build/Couchpegel.app" "$R/Couchpegel-$V.zip"
+# --norsrc: sonst entstehen beim Entpacken mit unzip ._-Dateien, die die Signatur brechen
+ditto -c -k --norsrc --keepParent "$T/build/Couchpegel.app" "$R/Couchpegel-$V.zip"
 mv "$T/browser-extension" "$T/Couchpegel Chrome Extension"
 ditto -c -k --norsrc --keepParent "$T/Couchpegel Chrome Extension" "$R/Couchpegel-Chrome-Extension-$V.zip"
 (cd "$R" && shasum -a 256 *.zip | tee SHA256SUMS.txt)
