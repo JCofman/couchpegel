@@ -1,0 +1,2 @@
+laya[vision]==0.6.0
+vegaml==0.20.8

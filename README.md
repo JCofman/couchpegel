@@ -1,161 +1,102 @@
 # Volumizer
 
-**Ziel:** Abends entspannt einen Film schauen, ohne ständig an der Lautstärke zu drehen.
+**Watch a film in the evening without reaching for the volume.**
 
-Volumizer ist eine Menüleisten-App für den Mac und macht genau drei Dinge, egal ob der Film in Netflix, Prime Video, YouTube oder einem Player läuft:
+Volumizer is a macOS menu bar app that processes your Mac's sound while you watch Netflix, Prime Video, YouTube or a local player. It does three things:
 
-1. **Action leiser:** Schüsse, Explosionen und Kampfszenen werden innerhalb von Millisekunden gedämpft. Eine Szenen-Erkennung (Apple SoundAnalysis, läuft auf dem Mac) erkennt Action und dämpft dann zusätzlich.
-2. **Dialoge lauter:** Der Sprachbereich wird nur dann angehoben, wenn wirklich gesprochen wird. Musik und Geräusche werden nicht mit lauter.
-3. **Werbung stumm:** Bei Werbung wird der Ton stumm geschaltet und danach automatisch wieder eingeschaltet. Verlässlich geht das mit der Chrome-Erweiterung (`browser-extension/`, YouTube/Prime/Netflix). Ohne sie erkennt die App nur Spots, die sie schon als Werbung gelernt hat oder die in einem Block mit anderen bekannten Spots laufen; ein Spot, der zum ersten Mal läuft, bleibt hörbar. Fehlalarm: „Keine Werbung – Ton an“ im Menü. Protokoll der Entscheidungen: `~/Library/Logs/Volumizer/entscheidungen.log`. Offline-Tests: `./tests/run.sh`.
+1. **Quieter action:** gunshots, explosions and fights are turned down within milliseconds. Apple's on-device SoundAnalysis recognizes action scenes and lowers them further.
+2. **Louder dialogue:** the voice range is raised only while someone is speaking, so music and effects don't get louder with it.
+3. **Muted ads:** the sound goes off during ads and comes back afterwards.
 
-Alles andere (laya-Experiment, Transparent-Modus, A/B-Vergleich, Feinregler) steckt hinter dem **Debug**-Schalter unten im Menü und ist standardmäßig aus.
+> **Status:** an early personal project. The app's interface and the code comments are in German. Ad detection on Netflix and Prime Video has not been confirmed on real ad breaks yet.
 
-Schnellstart ohne Xcode: `./build-mac.sh && open build/Volumizer.app`
+## Requirements
 
-Dazu gibt es eine **iPhone-Fernbedienung** (Ein/Aus, Modus, Mac-Lautstärke), die den Mac automatisch im WLAN findet.
+- macOS 14.2 or newer on Apple Silicon
+- Xcode Command Line Tools (`xcode-select --install`)
+- Google Chrome, for reliable ad muting
 
-Voraussetzungen: **macOS 14.2 oder neuer**, Xcode 15.2 oder neuer und für die Fernbedienung **iOS 17 oder neuer**.
+## Install
 
----
-
-## Einrichten
-
-### Variante A: mit XcodeGen (empfohlen)
+There is no download yet, so you build the app yourself:
 
 ```bash
-brew install xcodegen
-cd Volumizer
-xcodegen
-open Volumizer.xcodeproj
-```
-
-Danach in Xcode oben das Schema **Volumizer** wählen und **Run** (⌘R) drücken. Oben in der Menüleiste erscheint ein Lautsprecher-Symbol.
-
-Für die Fernbedienung das Schema **VolumizerRemote** wählen:
-
-- **Im Simulator:** Simulator auswählen und ⌘R drücken. Der Simulator findet die Mac-App auf demselben Rechner. Das ist der schnellste Test.
-- **Auf dem iPhone:** iPhone per Kabel anschließen und als Ziel auswählen. Unter **Target VolumizerRemote → Signing & Capabilities** dein Apple-Konto als Team wählen (ein kostenloses Konto reicht, die App läuft dann 7 Tage). Beim ersten Start auf dem iPhone unter **Einstellungen → Datenschutz & Sicherheit → Entwicklermodus** einschalten und der App vertrauen.
-
-### Variante B: ohne XcodeGen
-
-1. In Xcode: **File → New → Project → macOS → App**. Name „Volumizer“, Interface „SwiftUI“, Language „Swift“.
-2. Die automatisch erzeugten `ContentView.swift` und `VolumizerApp.swift` löschen.
-3. Alle `.swift`-Dateien aus dem Ordner `Volumizer/` ins Projekt ziehen.
-4. Unter **Target → General**: Minimum Deployment auf **macOS 14.2** setzen.
-5. Unter **Target → Signing & Capabilities**: **App Sandbox entfernen** (das Minus-Symbol bei „App Sandbox“).
-6. Unter **Target → Info** zwei Einträge hinzufügen:
-   - `Privacy - Audio Capture Usage Description` (`NSAudioCaptureUsageDescription`) mit einem kurzen Text
-   - `Application is agent (UIElement)` (`LSUIElement`) = `YES`, damit kein Dock-Symbol erscheint
-7. `RemoteServer.swift` und `Shared/RemoteProtocol.swift` gehören ebenfalls zum Mac-Target.
-8. Für das iPhone: **File → New → Target → iOS → App** (Name „VolumizerRemote“, ab iOS 17). Die erzeugten Swift-Dateien löschen. Die Dateien aus `VolumizerRemote/` sowie `Shared/RemoteProtocol.swift` diesem Target zuordnen. Unter **Info** diese Einträge hinzufügen:
-   - `NSLocalNetworkUsageDescription` mit einem kurzen Text
-   - `NSBonjourServices` als Array mit `_volumizer._tcp`
-
-   Dieselben zwei Einträge kommen auch ins Mac-Target.
-
-## Erster Start
-
-1. Schalter oben rechts im Menü einschalten.
-2. macOS fragt nach der Berechtigung, **Systemaudio aufzunehmen**. Erlauben.
-   Falls keine Abfrage kommt: **Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme**, dort unter „Nur Systemaudioaufnahme“ Volumizer aktivieren.
-3. Film starten. Mit dem **A/B-Schalter** hörst du den Unterschied.
-
-**iPhone verbinden:** Mac-App starten und die iPhone-App öffnen. Den Zugriff aufs **lokale Netzwerk** erlauben. Läuft im WLAN nur ein Mac mit Volumizer, verbindet sich das iPhone automatisch, sonst wählst du ihn aus. Danach merkt sich die App den Mac. Auf dem Mac fragt macOS eventuell auch nach dem lokalen Netzwerk. Auch hier erlauben.
-
-**Quelle:** „Gesamter Mac-Ton“ ist die zuverlässigste Einstellung. Im App-Modus wird nur eine App bearbeitet. Browser spielen Ton über Hilfsprozesse ab, die Volumizer automatisch zuordnet (Safari → WebKit, Chrome → Helper). Neue Hilfsprozesse, die erst nach dem Start entstehen, werden aber nicht erfasst. Dann einfach aus- und wieder einschalten.
-
-**Voreinstellungen:**
-
-| | Dialog | Ballerszenen | Laute Abschnitte |
-|---|---|---|---|
-| Film | +4 dB | 50 % | −6 dB |
-| Nacht | +6 dB | 90 % | −10 dB |
-| Nur Dialog | +9 dB | 70 % | −6 dB |
-
----
-
-## So funktioniert es
-
-```
-App-/System-Ton ──► Process Tap (Original wird stumm geschaltet)
-                         │
-                         ▼
-                  Aggregate Device  ── Eingang: Tap, Ausgang: Lautsprecher/Kopfhörer
-                         │
-                         ▼
-   IOProc → Dialog-EQ → Ausgleich + Werbe-Wächter → Kompressor → Limiter → Ausgang
-```
-
-| Datei | Inhalt |
-|---|---|
-| `AudioEngine.swift` | Process Tap, Aggregate Device und Audio-Callback. Baut bei Gerätewechsel (z. B. AirPods) automatisch neu auf. |
-| `DSP.swift` | Die gesamte Klangbearbeitung, ohne Allokationen oder Locks im Audio-Thread |
-| `CoreAudioUtils.swift` | Helfer zum Lesen von Core-Audio-Eigenschaften und Liste der Apps, die Ton abspielen |
-| `AppModel.swift` | Zustand, gespeicherte Einstellungen, Voreinstellungen, Pegelanzeige |
-| `MenuView.swift`, `VolumizerApp.swift` | Menüleisten-Oberfläche (SwiftUI `MenuBarExtra`) |
-| `RemoteServer.swift` | Bietet die Fernbedienung im WLAN an (Bonjour `_volumizer._tcp`, TCP) |
-| `Shared/RemoteProtocol.swift` | Gemeinsam für Mac und iPhone: Voreinstellungen, Zustand, Befehle (eine JSON-Zeile pro Nachricht) |
-| `VolumizerRemote/RemoteClient.swift` | iPhone: findet den Mac, verbindet sich automatisch neu, schickt Befehle |
-| `VolumizerRemote/ContentView.swift` | iPhone-Oberfläche: Ein/Aus, Modi, Lautstärke, Feineinstellung, Live-Pegel |
-
-### Fernbedienung: Ablauf
-
-```
-iPhone ──Bonjour-Suche──► findet „Jays MacBook Pro“ (_volumizer._tcp)
-iPhone ──TCP──► Mac: {"preset":"Nacht"}            (nur geänderte Felder)
-Mac ──TCP──► iPhone: {"isRunning":true,"dialogBoost":6,…,"outputDB":-18.2}
-                     (sofort nach jeder Änderung + 4× pro Sekunde für die Pegel)
-```
-
-Während du einen Regler bewegst, ignoriert das iPhone für 1 s die Werte vom Mac, damit der Regler nicht zurückspringt.
-
-### Abstimmung (getestet in einer Simulation)
-
-Für die Simulation wurde die DSP-Kette nachgebaut und mit synthetischem Ton gefüttert: Dialog −26 dBFS, Action +12 dB lauter, Werbung +14 dB lauter. Ergebnis mit Voreinstellung „Film“:
-
-| Abschnitt | Eingang | Ausgang |
-|---|---|---|
-| Dialog | −26 dB | −20,5 dB |
-| Action | −14 dB | −21,4 dB (leiser als Dialog) |
-| Werbung | −12 dB | −23,5 dB (leiser als Dialog) |
-
-Bekannter Kompromiss: Zu Beginn einer Werbung ist es etwa 2 bis 3 s noch etwas lauter. Nach dem Ende ist der Dialog etwa 3 s etwas leiser, bis der Ausgleich wieder hochgeregelt hat. Die Zeitkonstanten stehen in `Processor.setSampleRate()` und lassen sich dort anpassen.
-
----
-
-## Bekannte Grenzen und Fehlersuche
-
-- **Kein Ton nach dem Einschalten:** Die Berechtigung fehlt (siehe oben), oder die Quelle schützt ihren Ton. Bei DRM-geschütztem Ton in einzelnen Browsern ist das ungetestet. Dann „Gesamter Mac-Ton“ oder einen anderen Browser probieren. Ausschalten gibt den Originalton sofort zurück.
-- **Fehler „Process Tap erstellen“:** Das ist fast immer die fehlende Berechtigung. Unter Datenschutz Volumizer entfernen und neu hinzufügen, dann die App neu starten.
-- **Action-Szenen werden als „lauter Abschnitt“ erkannt:** Das ist so gewollt, denn auch sie werden abgesenkt. Echte Werbeerkennung (z. B. über Stille-Lücken und Lautheitssprünge an Werbeblock-Grenzen) kommt in einer späteren Version.
-- **iPhone findet den Mac nicht:** Prüfe, ob beide im selben WLAN sind, ob die Mac-App läuft und ob die iPhone-App das lokale Netzwerk nutzen darf (Einstellungen → Volumizer). Gäste-WLANs und manche Firmennetze blockieren Bonjour.
-- **Keine Kopplung:** Jedes Gerät im selben WLAN mit der App könnte Volumizer steuern. Zu Hause ist das unkritisch. Ein Kopplungscode ist für später geplant.
-- Der Code wurde ohne Mac geschrieben und noch nicht kompiliert. Falls Xcode Fehler meldet, schick sie mir einfach.
-
-## Nächste Schritte (Ideen)
-
-1. Echte Lautheitsmessung nach ITU-R BS.1770 (K-Filter) statt einfachem RMS
-2. Werbeerkennung über Werbeblock-Muster (kurze Stille, Lautheitssprung, Stereobreite)
-3. Start bei der Anmeldung (`SMAppService`) und Tastenkürzel zum Ein- und Ausschalten
-4. Getrennte Profile pro App
-5. Fernbedienung: Kopplungscode, Widget und Steuerung über den Sperrbildschirm (Live Activity), Apple-Watch-App
-
-## Ohne Xcode bauen (nur Mac-App)
-
-Wenn nur die Command Line Tools installiert sind:
-
-```bash
+git clone https://github.com/JCofman/volumizer.git
+cd volumizer
 ./build-mac.sh && open build/Volumizer.app
 ```
 
-Für die iPhone-App wird weiterhin Xcode benötigt.
+The first build creates a self-signed certificate in its own keychain (`~/.config/volumizer-signing`). macOS ties permissions to the signature, so this keeps them valid when you rebuild.
 
-## laya-Experiment (Debug-Anzeige, Werbung am Bild)
+Then:
 
-Debug › „laya-Werbetest am Bild“. `FrameGrabber.swift` holt alle 2 s ein 448-px-Standbild (ScreenCaptureKit,
-braucht die Erlaubnis „Bildschirmaufnahme“) und berechnet nur Helligkeit und Änderung (16×9-Miniatur).
-laya (`tools/laya-sidecar/sidecar.py`, vega 0.8B, kein Whisper, kein Ton) sieht nur hin, wenn das Bild nach
-Schwarz wieder sichtbar wird, bei einem deutlichen Szenenwechsel (höchstens alle 6 s) oder zur Kontrolle alle 45 s.
-Ist Werbung sicher erkannt (≥ 70 %), nur noch Kontrolle alle 30 s. Antwort: werbung/film, ~130 ms, ~1,7 GB RAM.
-Schwarzes Bild (DRM-Film) = laya pausiert. Steuert nichts, zeigt nur an. Log: `~/Library/Logs/Volumizer-laya.log`.
-Neu einrichten: `cd tools/laya-sidecar && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python "laya[vision]"`
+1. Click the speaker icon in the menu bar and turn Volumizer on.
+2. Allow **system audio recording** when macOS asks. If it doesn't ask, open System Settings → Privacy & Security → Screen & System Audio Recording and enable Volumizer there.
+3. For ad muting, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, select the `browser-extension` folder, and reload the tab with your film.
+
+### Modes
+
+| Mode | Dialogue boost | Action damping |
+|---|---|---|
+| Film | +4 dB | 50 % |
+| Nacht (night) | +6 dB | 90 % |
+| Nur Dialog (dialogue only) | +9 dB | 70 % |
+
+## How ads are detected
+
+- **Chrome extension:** reads the player's own ad markers on YouTube, Prime Video and Netflix. This is the reliable way.
+- **Without the extension:** the app only mutes ads it has already learned from repeats, or that run in a block with known ads. An ad you hear for the first time stays audible.
+- **False alarm?** Click „Ist keine Werbung – Ton an“ in the menu.
+
+## Privacy
+
+Volumizer has no account, no analytics and no server of its own.
+
+- **Audio** is processed live on your Mac and not recorded. To recognize repeated ads, the app stores acoustic fingerprints (hashes, not audio) in `~/Library/Application Support/Volumizer/`.
+- **A log** of mute decisions, without film titles, is kept in `~/Library/Logs/Volumizer/entscheidungen.log`.
+- **The Chrome extension** sends the site, the tab title and the ad state only to the app on `127.0.0.1:47823`. Websites cannot use that address.
+- **Now-playing information** from macOS is read as an extra hint for ads.
+- **The picture check** (see below) looks at small screen images on your Mac. It needs the Screen Recording permission. Setting it up downloads packages from PyPI and models from Hugging Face.
+- **The iPhone remote has no pairing yet.** While the app runs, any device on the same network could change its settings or the Mac's volume. Keep this in mind on shared Wi-Fi.
+
+## Optional: ad check on the picture
+
+An experiment that asks a small local model ([laya](https://github.com/NandhaKishorM/laya)) whether the picture looks like an ad. It only shows its answer and never mutes anything. It needs [uv](https://docs.astral.sh/uv/) and several GB of disk space:
+
+```bash
+cd tools/laya-sidecar
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+```
+
+Without it, the app works normally. Its log is `~/Library/Logs/Volumizer-laya.log`.
+
+## Optional: iPhone remote
+
+`VolumizerRemote/` is an iOS 17 app that switches Volumizer on and off, changes the mode and sets the Mac's volume. It needs Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen): run `xcodegen`, open `Volumizer.xcodeproj`, choose your team under Signing & Capabilities and run the `VolumizerRemote` scheme.
+
+## How it works
+
+```
+app or system sound → Process Tap (original is muted)
+  → dialogue EQ → leveling and ad guard → compressor → limiter → speakers
+```
+
+| File | Purpose |
+|---|---|
+| `Volumizer/AudioEngine.swift` | Taps the sound and plays the processed version |
+| `Volumizer/DSP.swift` | All sound processing |
+| `Volumizer/SceneAnalyzer.swift` | Recognizes speech, music and action |
+| `Volumizer/AdDetector.swift` | Combines the audio hints for ads |
+| `Volumizer/BrowserAdServer.swift` | Receives the extension's ad signal |
+| `browser-extension/` | Chrome extension |
+
+## Troubleshooting
+
+- **No sound after turning it on:** the audio permission is usually missing. Turning Volumizer off brings the original sound back at once.
+- **Error „Process Tap erstellen“:** remove Volumizer from the audio recording list in System Settings, add it again and restart the app.
+- **One app isn't processed:** choose „Gesamter Mac-Ton“ (all Mac sound) as the source.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
