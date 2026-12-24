@@ -6,7 +6,7 @@
 
 You're on the sofa in the evening. The dialogue is so quiet that you turn it up. Then a shootout starts and it's far too loud, so you turn it down. Then the ads come on, louder than anything else.
 
-Couchpegel is a small Mac app that takes care of this for you. The name is German for “the right level for the couch” and sounds like “couch-pay-gull”.
+Couchpegel is a small Mac app that takes care of this for you. “Pegel” is German for sound level, so the name means “couch level”. It sounds like “couch-pay-gull”.
 
 It does three things:
 
@@ -19,8 +19,8 @@ Turn it on, start your film and leave the volume alone. It lives in the menu bar
 > **Not ready for everyone yet.** There is no ready-made download, so for now you need to use Terminal once. Muting ads on Netflix and Prime Video still has to be confirmed on real ad breaks.
 
 <p>
-  <img src="docs/images/menu.png" width="320" alt="The Couchpegel menu with the modes Film, Night and Dialogue only">
-  <img src="docs/images/welcome.png" width="320" alt="The welcome screen with two setup steps">
+  <img src="docs/images/menu.png" width="320" align="top" alt="The Couchpegel menu with the modes Film, Night and Dialogue only">
+  <img src="docs/images/welcome.png" width="320" align="top" alt="The welcome screen with two setup steps">
 </p>
 
 ## Using it
