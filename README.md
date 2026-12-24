@@ -45,11 +45,11 @@ xcode-select --install
 ```
 
 ```bash
-git clone https://github.com/JCofman/volumizer.git
+git clone https://github.com/JCofman/couchpegel.git
 ```
 
 ```bash
-cd volumizer && ./build-mac.sh && open build/Couchpegel.app
+cd couchpegel && ./build-mac.sh && open build/Couchpegel.app
 ```
 
 **2. Follow the welcome screen.** It opens from the menu bar on the first start and has two steps:
