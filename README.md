@@ -1,12 +1,14 @@
 <img src="docs/images/icon.png" width="96" alt="">
 
-# Volumizer
+# Couchpegel
 
 **Lean back. The sound is taken care of.**
 
 You're on the sofa in the evening. The dialogue is so quiet that you turn it up. Then a shootout starts and it's far too loud, so you turn it down. Then the ads come on, louder than anything else.
 
-Volumizer is a small Mac app that takes care of this for you:
+Couchpegel is a small Mac app that takes care of this for you. The name is German for “the right level for the couch” and sounds like “couch-pay-gull”.
+
+It does three things:
 
 - **Quiet dialogue gets louder**, so you can follow the conversation.
 - **Loud action gets quieter**, so explosions don't wake the house.
@@ -17,7 +19,7 @@ Turn it on, start your film and leave the volume alone. It lives in the menu bar
 > **Not ready for everyone yet.** There is no ready-made download, so for now you need to use Terminal once. Muting ads on Netflix and Prime Video still has to be confirmed on real ad breaks.
 
 <p>
-  <img src="docs/images/menu.png" width="320" alt="The Volumizer menu with the modes Film, Night and Dialogue only">
+  <img src="docs/images/menu.png" width="320" alt="The Couchpegel menu with the modes Film, Night and Dialogue only">
   <img src="docs/images/welcome.png" width="320" alt="The welcome screen with two setup steps">
 </p>
 
@@ -30,7 +32,7 @@ Turn it on, start your film and leave the volume alone. It lives in the menu bar
    - **Dialogue only:** voices as clear as possible
 3. Start your film.
 
-If the sound is muted and it isn't an ad, click **Not an ad – sound on** and it comes back at once. Turning Volumizer off always gives you the original sound.
+If the sound is muted and it isn't an ad, click **Not an ad – sound on** and it comes back at once. Turning Couchpegel off always gives you the original sound.
 
 ## Installing it
 
@@ -47,25 +49,25 @@ git clone https://github.com/JCofman/volumizer.git
 ```
 
 ```bash
-cd volumizer && ./build-mac.sh && open build/Volumizer.app
+cd volumizer && ./build-mac.sh && open build/Couchpegel.app
 ```
 
 **2. Follow the welcome screen.** It opens from the menu bar on the first start and has two steps:
 
-- **Allow the sound:** macOS asks whether Volumizer may record system audio. It needs this to adjust the sound.
-- **Mute ads:** add the small Chrome extension. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the `browser-extension` folder. Then open Netflix, Prime Video or YouTube. Without the extension, Volumizer only mutes ads it has already learned, so new ones stay audible.
+- **Allow the sound:** macOS asks whether Couchpegel may record system audio. It needs this to adjust the sound.
+- **Mute ads:** add the small Chrome extension. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the `browser-extension` folder. Then open Netflix, Prime Video or YouTube. Without the extension, Couchpegel only mutes ads it has already learned, so new ones stay audible.
 
 The app is in English or German, depending on your Mac's language.
 
 ## Something not working?
 
-- **No sound after turning it on:** the audio permission is usually missing. Check System Settings → Privacy & Security → Screen & System Audio Recording. Turning Volumizer off brings the original sound back at once.
-- **Error “Creating the audio tap”:** remove Volumizer from the audio recording list in System Settings, add it again and restart the app.
+- **No sound after turning it on:** the audio permission is usually missing. Check System Settings → Privacy & Security → Screen & System Audio Recording. Turning Couchpegel off brings the original sound back at once.
+- **Error “Creating the audio tap”:** remove Couchpegel from the audio recording list in System Settings, add it again and restart the app.
 - **One app isn't processed:** choose **All Mac sound** as the source.
 
 ## Privacy
 
-Volumizer has no account, no analytics and no server of its own.
+Couchpegel has no account, no analytics and no server of its own.
 
 - **Audio** is processed live on your Mac and not recorded. To recognize repeated ads, the app stores acoustic fingerprints (hashes, not audio) in `~/Library/Application Support/Volumizer/`.
 - **A log** of mute decisions, without film titles, is kept in `~/Library/Logs/Volumizer/entscheidungen.log`.

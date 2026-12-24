@@ -106,7 +106,7 @@ final class AudioEngine {
         outputDeviceName = AudioSystem.deviceName(output)
 
         let description: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "Volumizer",
+            kAudioAggregateDeviceNameKey: "Couchpegel",
             kAudioAggregateDeviceUIDKey: "volumizer.aggregate." + UUID().uuidString,
             kAudioAggregateDeviceMainSubDeviceKey: outputUID,
             kAudioAggregateDeviceIsPrivateKey: true,        // taucht nicht in den Systemeinstellungen auf

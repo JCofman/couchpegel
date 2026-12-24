@@ -1,4 +1,4 @@
-// Volumizer Werbe-Signal – Content-Script.
+// Couchpegel Werbe-Signal – Content-Script.
 // Erkennt Werbung über DOM-Merkmale (so wie YouMute, ad-accelerator & Co.) und meldet
 // Änderungen plus alle 2 s ein Lebenszeichen an background.js, das an die Mac-App weitergibt.
 (() => {
@@ -164,7 +164,7 @@
     if (ad !== lastAd || playing !== lastPlaying || (ad && reason !== lastReason)) {
       lastAd = ad; lastPlaying = playing; lastReason = ad ? reason : "";
       send();
-      console.debug("[Volumizer]", site, ad ? "Werbung" : "keine Werbung", lastReason);
+      console.debug("[Couchpegel]", site, ad ? "Werbung" : "keine Werbung", lastReason);
     }
   };
 

@@ -5,7 +5,7 @@ import ScreenCaptureKit
 // MARK: - laya-Experiment: Standbild der Szene (nur für die Debug-Anzeige)
 //
 // Alle 2 s ein kleines Bild (448 px breit) per ScreenCaptureKit: vom größten Fenster der gewählten
-// Ton-Quelle, sonst vom Hauptbildschirm (ohne Volumizer selbst). Pro Bild nur zwei billige Zahlen:
+// Ton-Quelle, sonst vom Hauptbildschirm (ohne Couchpegel selbst). Pro Bild nur zwei billige Zahlen:
 // mittlere Helligkeit und wie stark es sich vom letzten Bild unterscheidet (16×9-Miniatur).
 // Ob laya das Bild überhaupt ansieht, entscheidet der LayaClient (nur bei Änderungen).
 //

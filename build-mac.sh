@@ -1,9 +1,9 @@
 #!/bin/zsh
-# Baut die Mac-App ohne Xcode (nur Command Line Tools nötig) nach build/Volumizer.app
+# Baut die Mac-App ohne Xcode (nur Command Line Tools nötig) nach build/Couchpegel.app
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP=build/Volumizer.app
+APP=build/Couchpegel.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R Volumizer/*.lproj Volumizer/AppIcon.icns "$APP/Contents/Resources/"
@@ -12,11 +12,12 @@ swiftc -O -parse-as-library -swift-version 5 \
   -target arm64-apple-macos14.2 \
   -module-name Volumizer \
   Volumizer/*.swift \
-  -o "$APP/Contents/MacOS/Volumizer"
+  -o "$APP/Contents/MacOS/Couchpegel"
 
-sed -e 's/$(EXECUTABLE_NAME)/Volumizer/' \
+# Kennung und Zertifikat behalten den alten Namen Volumizer: daran hängen die macOS-Erlaubnisse und Einstellungen.
+sed -e 's/$(EXECUTABLE_NAME)/Couchpegel/' \
     -e 's/$(PRODUCT_BUNDLE_IDENTIFIER)/com.example.volumizer/' \
-    -e 's/$(PRODUCT_NAME)/Volumizer/' \
+    -e 's/$(PRODUCT_NAME)/Couchpegel/' \
     -e 's/$(MARKETING_VERSION)/0.2/' \
     -e 's/$(CURRENT_PROJECT_VERSION)/2/' \
     Volumizer/Info.plist > "$APP/Contents/Info.plist"

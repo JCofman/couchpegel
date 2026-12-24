@@ -57,7 +57,7 @@ struct MenuView: View {
         HStack(spacing: 10) {
             BrandMark()
             VStack(alignment: .leading, spacing: 2) {
-                Text("Volumizer").font(.headline)
+                Text("Couchpegel").font(.headline)
                 Text(statusText)
                     .font(.caption).foregroundStyle(model.adMutedNow ? Color.pink : Color.secondary)
             }
@@ -65,7 +65,7 @@ struct MenuView: View {
             Toggle("", isOn: Binding(get: { model.isRunning }, set: { _ in model.toggleRunning() }))
                 .toggleStyle(.switch)
                 .labelsHidden()
-                .help(L("Volumizer ein- oder ausschalten"))
+                .help(L("Couchpegel ein- oder ausschalten"))
         }
     }
 
@@ -85,7 +85,7 @@ struct MenuView: View {
         }
         if model.screenCaptureMissing {
             NoticeBox(icon: "rectangle.dashed.badge.record", color: .orange,
-                      text: L("Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten. Schon eingeschaltet? Dann den Eintrag mit „−“ entfernen und neu erlauben.")) {
+                      text: L("Für den Bild-Check braucht Couchpegel die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Couchpegel neu starten. Schon eingeschaltet? Dann den Eintrag mit „−“ entfernen und neu erlauben.")) {
                 Button(L("Einstellungen öffnen")) { model.openScreenCaptureSettings() }
                 Button(L("Neu starten")) { model.relaunch() }
             }
@@ -184,7 +184,7 @@ struct MenuView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(L("Jetzt gerade")).font(.caption.bold()).foregroundStyle(.secondary)
                 if !model.isRunning {
-                    Text(L("Volumizer ist aus. Oben rechts einschalten."))
+                    Text(L("Couchpegel ist aus. Oben rechts einschalten."))
                         .font(.caption).foregroundStyle(.secondary)
                 } else {
                     MeterRow(title: L("Ton"), db: model.meters.outputDB)
@@ -254,7 +254,7 @@ struct MenuView: View {
             Toggle(L("Originalton zum Vergleich"), isOn: Binding(
                 get: { !model.processingOn }, set: { model.processingOn = !$0 }))
                 .disabled(model.transparentMode)
-                .help(L("An = Volumizer bearbeitet kurz nichts, du hörst das Original. Wieder aus = bearbeitet."))
+                .help(L("An = Couchpegel bearbeitet kurz nichts, du hörst das Original. Wieder aus = bearbeitet."))
 
             group(L("Erkennung"))
             Toggle(L("Stimmen, Musik und Action am Ton erkennen"), isOn: $model.sceneDetection)
@@ -429,7 +429,7 @@ struct LayaRow: View {
     private var frameText: String? {
         switch frame.state {
         case "schwarz": return L("Bild schwarz (DRM-Film) – laya pausiert")
-        case "keine Erlaubnis": return L("Bildschirmaufnahme nicht erlaubt – in den Systemeinstellungen erlauben, dann Volumizer neu starten")
+        case "keine Erlaubnis": return L("Bildschirmaufnahme nicht erlaubt – in den Systemeinstellungen erlauben, dann Couchpegel neu starten")
         case "fehlt": return L("Kein Fenster der Quelle sichtbar")
         default: return nil
         }

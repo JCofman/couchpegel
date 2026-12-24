@@ -114,7 +114,7 @@ final class SceneAnalyzer: NSObject, SNResultsObserving, @unchecked Sendable {
                 try a.add(request, withObserver: self)
                 analyzer = a
             } catch {
-                NSLog("Volumizer: Szenen-Erkennung nicht verfügbar: \(error)")
+                NSLog("Couchpegel: Szenen-Erkennung nicht verfügbar: \(error)")
                 return
             }
             format = fmt
@@ -179,7 +179,7 @@ final class SceneAnalyzer: NSObject, SNResultsObserving, @unchecked Sendable {
     }
 
     func request(_ request: SNRequest, didFailWithError error: Error) {
-        NSLog("Volumizer: Szenen-Erkennung Fehler: \(error)")
+        NSLog("Couchpegel: Szenen-Erkennung Fehler: \(error)")
         shared.scene.pointee = SceneInfo()
     }
 }

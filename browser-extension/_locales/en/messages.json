@@ -1,18 +1,18 @@
 {
   "name": {
-    "message": "Volumizer Ad Signal"
+    "message": "Couchpegel Ad Signal"
   },
   "description": {
-    "message": "Recognizes ads on YouTube, Prime Video and Netflix and reports them to the Volumizer app on this Mac."
+    "message": "Recognizes ads on YouTube, Prime Video and Netflix and reports them to the Couchpegel app on this Mac."
   },
   "report": {
-    "message": "Report ads to Volumizer"
+    "message": "Report ads to Couchpegel"
   },
   "how": {
     "message": "Recognizes ads by the markers in the YouTube, Prime Video and Netflix players."
   },
   "connected": {
-    "message": "Connected to Volumizer"
+    "message": "Connected to Couchpegel"
   },
   "signalOff": {
     "message": "(signal is off in the app)"
@@ -21,7 +21,7 @@
     "message": "– an ad is running"
   },
   "offline": {
-    "message": "Can’t reach Volumizer (is the app running?)"
+    "message": "Can’t reach Couchpegel (is the app running?)"
   },
   "ad": {
     "message": "ad"

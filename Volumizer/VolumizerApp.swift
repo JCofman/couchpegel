@@ -37,12 +37,12 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
         model.$isRunning.combineLatest(model.$meters.map { $0.adMuted > 0.5 }.removeDuplicates())
             .sink { [weak self] running, muted in
                 let icon = Brand.menuBarIcon(!running ? .off : (muted ? .adMuted : .on))
-                icon.accessibilityDescription = muted ? L("Volumizer – Werbung stumm") : "Volumizer"
+                icon.accessibilityDescription = muted ? L("Couchpegel – Werbung stumm") : "Couchpegel"
                 self?.statusItem.button?.image = icon
             }
             .store(in: &cancellables)
 
-        // Debug = kleines Overlay über dem Video, das zeigt, was Volumizer gerade macht
+        // Debug = kleines Overlay über dem Video, das zeigt, was Couchpegel gerade macht
         overlay = DebugOverlayController(model: model)
         model.$debugMode
             .sink { [weak self] on in on ? self?.overlay.show() : self?.overlay.hide() }

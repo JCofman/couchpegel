@@ -9,9 +9,9 @@ async function refresh() {
   try { status = await (await fetch("http://127.0.0.1:47823/status")).json(); } catch (_) {}
   $("appDot").className = "dot " + (status ? "ok" : "bad");
   $("app").textContent = status
-    ? [t("connected", "Volumizer verbunden"), !status.enabled && t("signalOff", "(Signal in der App aus)"),
+    ? [t("connected", "Couchpegel verbunden"), !status.enabled && t("signalOff", "(Signal in der App aus)"),
        status.adActive && t("muting", "– Werbung läuft gerade")].filter(Boolean).join(" ")
-    : t("offline", "Volumizer nicht erreichbar (App läuft?)");
+    : t("offline", "Couchpegel nicht erreichbar (App läuft?)");
   const r = await chrome.runtime.sendMessage({ type: "popup" });
   const box = $("tabs");
   box.textContent = "";

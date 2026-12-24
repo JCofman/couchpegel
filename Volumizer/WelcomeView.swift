@@ -16,12 +16,12 @@ struct WelcomeView: View {
             }
             Divider()
             step(1, L("Ton erlauben"), done: model.isRunning,
-                 L("macOS fragt gleich, ob Volumizer den Ton des Macs aufnehmen darf. Das ist nötig, um ihn anzupassen. Es wird kein Ton gespeichert.")) {
+                 L("macOS fragt gleich, ob Couchpegel den Ton des Macs aufnehmen darf. Das ist nötig, um ihn anzupassen. Es wird kein Ton gespeichert.")) {
                 if model.isRunning {
                     Text(L("Eingeschaltet")).foregroundStyle(.green)
                     Button(L("Kein Ton? Erlaubnis prüfen")) { model.openAudioSettings() }
                 } else {
-                    Button(L("Volumizer einschalten")) { model.start() }
+                    Button(L("Couchpegel einschalten")) { model.start() }
                         .buttonStyle(.borderedProminent)
                 }
             }

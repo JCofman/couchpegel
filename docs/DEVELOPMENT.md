@@ -21,6 +21,10 @@ app or system sound → Process Tap (original is muted)
 
 The icons are drawn in code. After changing them, run `./tools/make-icons.sh`. It rebuilds the app icon, the extension icons and the README logo.
 
+## Names
+
+The app used to be called Volumizer. The source folder, the bundle identifier, the signing certificate and the folders for logs and learned ads still use that name, so permissions, settings and learned ads are kept.
+
 ## Signing
 
 The first build creates a self-signed certificate in its own keychain (`~/.config/volumizer-signing`). macOS ties permissions to the signature, so this keeps them valid when you rebuild.
@@ -35,7 +39,7 @@ uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 ```
 
-Then turn it on under Debug → **Also recognize ads by the picture (test)** and allow screen recording. It is off by default, needs a Mac with at least 16 GB of memory, and 10 GB of free disk space until the models are downloaded. It runs only while Volumizer is on and pauses when memory gets tight. Without it, the app works normally. Its log is `~/Library/Logs/Volumizer-laya.log`.
+Then turn it on under Debug → **Also recognize ads by the picture (test)** and allow screen recording. It is off by default, needs a Mac with at least 16 GB of memory, and 10 GB of free disk space until the models are downloaded. It runs only while Couchpegel is on and pauses when memory gets tight. Without it, the app works normally. Its log is `~/Library/Logs/Volumizer-laya.log`.
 
 ## Languages
 

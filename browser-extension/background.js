@@ -1,4 +1,4 @@
-// Volumizer Werbe-Signal – Service Worker.
+// Couchpegel Werbe-Signal – Service Worker.
 // Leitet den Werbe-Zustand jedes Tabs an die Mac-App weiter (POST http://127.0.0.1:47823/ad).
 // Bewusst sparsam: keine Titel, keine Adressen, kein Mitlesen von Netzwerk-Anfragen.
 const APP = "http://127.0.0.1:47823";

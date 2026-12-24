@@ -1,18 +1,18 @@
 {
   "name": {
-    "message": "Volumizer Werbe-Signal"
+    "message": "Couchpegel Werbe-Signal"
   },
   "description": {
-    "message": "Erkennt Werbung auf YouTube, Prime Video und Netflix und meldet sie an die Volumizer-Mac-App auf diesem Mac."
+    "message": "Erkennt Werbung auf YouTube, Prime Video und Netflix und meldet sie an die Couchpegel-Mac-App auf diesem Mac."
   },
   "report": {
-    "message": "Werbung an Volumizer melden"
+    "message": "Werbung an Couchpegel melden"
   },
   "how": {
     "message": "Erkennt Werbung an den Markierungen im Player von YouTube, Prime Video und Netflix."
   },
   "connected": {
-    "message": "Volumizer verbunden"
+    "message": "Couchpegel verbunden"
   },
   "signalOff": {
     "message": "(Signal in der App aus)"
@@ -21,7 +21,7 @@
     "message": "– Werbung läuft gerade"
   },
   "offline": {
-    "message": "Volumizer nicht erreichbar (App läuft?)"
+    "message": "Couchpegel nicht erreichbar (App läuft?)"
   },
   "ad": {
     "message": "Werbung"

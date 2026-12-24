@@ -14,15 +14,18 @@ targets:
     info:
       path: Volumizer/Info.plist
       properties:
-        CFBundleDisplayName: Volumizer
+        CFBundleDisplayName: Couchpegel
         CFBundleIconFile: AppIcon
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, de]
         LSUIElement: true
         LSMinimumSystemVersion: "14.2"
-        NSAudioCaptureUsageDescription: "Volumizer adjusts the sound of films and series: louder dialogue, quieter explosions and ads."
+        NSAudioCaptureUsageDescription: "Couchpegel adjusts the sound of films and series: louder dialogue, quieter explosions and ads."
     settings:
       base:
+        PRODUCT_NAME: Couchpegel
+        PRODUCT_MODULE_NAME: Volumizer
+        # Bleibt beim alten Namen: daran hängen Erlaubnisse und Einstellungen
         PRODUCT_BUNDLE_IDENTIFIER: com.example.volumizer
         MARKETING_VERSION: "0.2"
         CURRENT_PROJECT_VERSION: "2"

@@ -66,7 +66,7 @@ final class LayaClient: @unchecked Sendable {
 
     static func sidecarDirectory() -> URL? {
         let fm = FileManager.default
-        // Nur im gebauten Projekt (<Projekt>/build/Volumizer.app → <Projekt>/tools/laya-sidecar). Das Programm
+        // Nur im gebauten Projekt (<Projekt>/build/Couchpegel.app → <Projekt>/tools/laya-sidecar). Das Programm
         // dort erbt Volumizers Erlaubnis für Ton und Bildschirm, darum kein frei wählbarer Ordner.
         let build = Bundle.main.bundleURL.deletingLastPathComponent()
         guard build.lastPathComponent == "build" else { return nil }

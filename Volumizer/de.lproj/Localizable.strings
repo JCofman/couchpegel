@@ -1,10 +1,10 @@
 "Zurücklehnen. Der Ton passt." = "Zurücklehnen. Der Ton passt.";
 "Dialoge lauter, Action leiser, Werbung stumm. Einmal einrichten, dann einfach Filme schauen." = "Dialoge lauter, Action leiser, Werbung stumm. Einmal einrichten, dann einfach Filme schauen.";
 "Ton erlauben" = "Ton erlauben";
-"macOS fragt gleich, ob Volumizer den Ton des Macs aufnehmen darf. Das ist nötig, um ihn anzupassen. Es wird kein Ton gespeichert." = "macOS fragt gleich, ob Volumizer den Ton des Macs aufnehmen darf. Das ist nötig, um ihn anzupassen. Es wird kein Ton gespeichert.";
+"macOS fragt gleich, ob Couchpegel den Ton des Macs aufnehmen darf. Das ist nötig, um ihn anzupassen. Es wird kein Ton gespeichert." = "macOS fragt gleich, ob Couchpegel den Ton des Macs aufnehmen darf. Das ist nötig, um ihn anzupassen. Es wird kein Ton gespeichert.";
 "Eingeschaltet" = "Eingeschaltet";
 "Kein Ton? Erlaubnis prüfen" = "Kein Ton? Erlaubnis prüfen";
-"Volumizer einschalten" = "Volumizer einschalten";
+"Couchpegel einschalten" = "Couchpegel einschalten";
 "Dafür braucht Chrome eine kleine Erweiterung. Öffne in Chrome chrome://extensions, schalte oben rechts den Entwicklermodus ein, klicke auf „Entpackte Erweiterung laden“ und wähle den Ordner „browser-extension“. Öffne dann Netflix, Prime Video oder YouTube." = "Dafür braucht Chrome eine kleine Erweiterung. Öffne in Chrome chrome://extensions, schalte oben rechts den Entwicklermodus ein, klicke auf „Entpackte Erweiterung laden“ und wähle den Ordner „browser-extension“. Öffne dann Netflix, Prime Video oder YouTube.";
 "Adresse kopieren" = "Adresse kopieren";
 "Chrome ist verbunden" = "Chrome ist verbunden";
@@ -14,7 +14,7 @@
 "Werbung stumm – gleich geht’s weiter" = "Werbung stumm – gleich geht’s weiter";
 "Vergleich: du hörst gerade den Originalton" = "Vergleich: du hörst gerade den Originalton";
 "An – lehn dich zurück" = "An – lehn dich zurück";
-"Volumizer ein- oder ausschalten" = "Volumizer ein- oder ausschalten";
+"Couchpegel ein- oder ausschalten" = "Couchpegel ein- oder ausschalten";
 "Einstellungen öffnen" = "Einstellungen öffnen";
 "Neu starten" = "Neu starten";
 "Chrome-Erweiterung nicht verbunden. Ohne sie wird neue Werbung meist nicht erkannt. In Chrome unter chrome://extensions den Entwicklermodus an, „Entpackte Erweiterung laden“ und diesen Ordner wählen, dann den Film-Tab neu laden." = "Chrome-Erweiterung nicht verbunden. Ohne sie wird neue Werbung meist nicht erkannt. In Chrome unter chrome://extensions den Entwicklermodus an, „Entpackte Erweiterung laden“ und diesen Ordner wählen, dann den Film-Tab neu laden.";
@@ -40,7 +40,7 @@
 "mittel" = "mittel";
 "stark" = "stark";
 "Jetzt gerade" = "Jetzt gerade";
-"Volumizer ist aus. Oben rechts einschalten." = "Volumizer ist aus. Oben rechts einschalten.";
+"Couchpegel ist aus. Oben rechts einschalten." = "Couchpegel ist aus. Oben rechts einschalten.";
 "Ton" = "Ton";
 "Werbung erkannt – stumm, kommt danach von selbst zurück" = "Werbung erkannt – stumm, kommt danach von selbst zurück";
 "Ist keine Werbung – Ton an" = "Ist keine Werbung – Ton an";
@@ -55,7 +55,7 @@
 "Overlay über dem Video zeigt, was passiert" = "Overlay über dem Video zeigt, was passiert";
 "Ecke des Bildschirms für das Overlay" = "Ecke des Bildschirms für das Overlay";
 "Originalton zum Vergleich" = "Originalton zum Vergleich";
-"An = Volumizer bearbeitet kurz nichts, du hörst das Original. Wieder aus = bearbeitet." = "An = Volumizer bearbeitet kurz nichts, du hörst das Original. Wieder aus = bearbeitet.";
+"An = Couchpegel bearbeitet kurz nichts, du hörst das Original. Wieder aus = bearbeitet." = "An = Couchpegel bearbeitet kurz nichts, du hörst das Original. Wieder aus = bearbeitet.";
 "Erkennung" = "Erkennung";
 "Stimmen, Musik und Action am Ton erkennen" = "Stimmen, Musik und Action am Ton erkennen";
 "Ohne diese Erkennung wirken „Action leiser“ und „Dialoge lauter“ pauschal auf alles." = "Ohne diese Erkennung wirken „Action leiser“ und „Dialoge lauter“ pauschal auf alles.";
@@ -87,7 +87,7 @@
 "Sprache %.0f · Musik %.0f · Action %.0f" = "Sprache %.0f · Musik %.0f · Action %.0f";
 "Erkennungssicherheit in %" = "Erkennungssicherheit in %";
 "Bild schwarz (DRM-Film) – laya pausiert" = "Bild schwarz (DRM-Film) – laya pausiert";
-"Bildschirmaufnahme nicht erlaubt – in den Systemeinstellungen erlauben, dann Volumizer neu starten" = "Bildschirmaufnahme nicht erlaubt – in den Systemeinstellungen erlauben, dann Volumizer neu starten";
+"Bildschirmaufnahme nicht erlaubt – in den Systemeinstellungen erlauben, dann Couchpegel neu starten" = "Bildschirmaufnahme nicht erlaubt – in den Systemeinstellungen erlauben, dann Couchpegel neu starten";
 "Kein Fenster der Quelle sichtbar" = "Kein Fenster der Quelle sichtbar";
 "laya roh" = "laya roh";
 "Werbung %lld %%" = "Werbung %lld %%";
@@ -103,8 +103,8 @@
 "Server startet …" = "Server startet …";
 "keine Erweiterung verbunden" = "keine Erweiterung verbunden";
 "%@ – kein Ad" = "%@ – kein Ad";
-"Die gewählte App spielt gerade keinen Ton. Starte erst das Video, dann Volumizer." = "Die gewählte App spielt gerade keinen Ton. Starte erst das Video, dann Volumizer.";
-"Volumizer – Werbung stumm" = "Volumizer – Werbung stumm";
+"Die gewählte App spielt gerade keinen Ton. Starte erst das Video, dann Couchpegel." = "Die gewählte App spielt gerade keinen Ton. Starte erst das Video, dann Couchpegel.";
+"Couchpegel – Werbung stumm" = "Couchpegel – Werbung stumm";
 "Film" = "Film";
 "Nacht" = "Nacht";
 "Nur Dialog" = "Nur Dialog";
@@ -121,7 +121,7 @@
 "Musik → etwas leiser" = "Musik → etwas leiser";
 "Nichts zu tun" = "Nichts zu tun";
 "Grund: %@" = "Grund: %@";
-"Was Volumizer macht" = "Was Volumizer macht";
+"Was Couchpegel macht" = "Was Couchpegel macht";
 "Action" = "Action";
 "Dialog" = "Dialog";
 "Stimmen +%.1f dB" = "Stimmen +%.1f dB";
@@ -221,7 +221,7 @@
 "%lld s statt %lld min" = "%lld s statt %lld min";
 "anderer Titel: „%@“" = "anderer Titel: „%@“";
 "andere Länge: %lld s" = "andere Länge: %lld s";
-"Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten. Schon eingeschaltet? Dann den Eintrag mit „−“ entfernen und neu erlauben." = "Für den Bild-Check braucht Volumizer die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Volumizer neu starten. Schon eingeschaltet? Dann den Eintrag mit „−“ entfernen und neu erlauben.";
+"Für den Bild-Check braucht Couchpegel die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Couchpegel neu starten. Schon eingeschaltet? Dann den Eintrag mit „−“ entfernen und neu erlauben." = "Für den Bild-Check braucht Couchpegel die Erlaubnis „Bildschirmaufnahme“. Einschalten, dann Couchpegel neu starten. Schon eingeschaltet? Dann den Eintrag mit „−“ entfernen und neu erlauben.";
 "Nicht installiert (siehe docs/DEVELOPMENT.md)" = "Nicht installiert (siehe docs/DEVELOPMENT.md)";
 "Dieser Mac hat zu wenig Arbeitsspeicher (mindestens 16 GB)" = "Dieser Mac hat zu wenig Arbeitsspeicher (mindestens 16 GB)";
 "Zu wenig freier Speicherplatz (mindestens 10 GB)" = "Zu wenig freier Speicherplatz (mindestens 10 GB)";

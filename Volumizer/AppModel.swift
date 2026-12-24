@@ -197,7 +197,7 @@ final class AppModel: ObservableObject {
         refreshApps()
 
         // War Volumizer beim letzten Beenden an, läuft es nach einem Neustart gleich weiter.
-        // Debug-Startoptionen: `open build/Volumizer.app --args --autostart --snapshot /tmp/t.png`
+        // Debug-Startoptionen: `open build/Couchpegel.app --args --autostart --snapshot /tmp/t.png`
         if d.bool(forKey: "runningOn") || CommandLine.arguments.contains("--autostart") {
             DispatchQueue.main.async { [weak self] in self?.start() }
         }
@@ -404,7 +404,7 @@ final class AppModel: ObservableObject {
         guard selectedSourceID != "system" else { return .wholeSystem }
         refreshApps()                                    // Prozess-IDs ändern sich (z. B. neuer Tab)
         guard let app = apps.first(where: { $0.id == selectedSourceID }) else {
-            throw VolumizerError(L("Die gewählte App spielt gerade keinen Ton. Starte erst das Video, dann Volumizer."))
+            throw VolumizerError(L("Die gewählte App spielt gerade keinen Ton. Starte erst das Video, dann Couchpegel."))
         }
         return .app(app)
     }

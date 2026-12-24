@@ -10,7 +10,7 @@
 		<string>de</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>Volumizer</string>
+	<string>Couchpegel</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIconFile</key>
@@ -32,6 +32,6 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Volumizer adjusts the sound of films and series: louder dialogue, quieter explosions and ads.</string>
+	<string>Couchpegel adjusts the sound of films and series: louder dialogue, quieter explosions and ads.</string>
 </dict>
 </plist>

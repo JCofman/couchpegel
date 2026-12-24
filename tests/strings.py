@@ -12,7 +12,7 @@ for f in root.glob("*.swift"):
         used |= {a, b}
     # Deutscher Text direkt in der Oberfläche, der nicht über L() läuft
     for m in re.findall(r'\b(?:Text|Button|Toggle|Label|Picker|help)\(' + LIT, code):
-        if re.search(r"[A-Za-zÄÖÜäöü]{4,}", re.sub(r"\\\(.*?\)", "", m)) and m not in ("Browser", "Volumizer", "Debug"):
+        if re.search(r"[A-Za-zÄÖÜäöü]{4,}", re.sub(r"\\\(.*?\)", "", m)) and m not in ("Browser", "Couchpegel", "Debug"):
             print("nicht übersetzbar:", m); used.add("!" + m)
 # Texte, die über Variablen kommen: L(preset.rawValue), L(corner.rawValue), L(e.kind)
 used |= {"Film", "Nacht", "Nur Dialog", "Oben rechts", "Oben links", "Unten links", "Unten rechts", "Pause", "Schnitt"}

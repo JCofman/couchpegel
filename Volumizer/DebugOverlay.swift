@@ -3,7 +3,7 @@ import AppKit
 
 // MARK: - Debug-Overlay
 //
-// Kleines, durchscheinendes Fenster über dem Video: zeigt in Alltagssprache, was Volumizer gerade
+// Kleines, durchscheinendes Fenster über dem Video: zeigt in Alltagssprache, was Couchpegel gerade
 // macht und warum. Nimmt keine Klicks und keinen Fokus (der Player bleibt bedienbar), liegt auch über
 // Vollbild-Videos und erscheint nicht in Bildschirmaufnahmen (laya sieht es also nicht; FrameGrabber
 // nimmt Volumizer-Fenster ohnehin aus).
@@ -127,7 +127,7 @@ struct DebugOverlayView: View {
                 if m.adMuted > 0.5 {
                     Text(L("Grund: %@", adReason)).font(.caption).foregroundStyle(.secondary)
                 }
-                section(L("Was Volumizer macht"))
+                section(L("Was Couchpegel macht"))
                 row(L("Action"), actionText)
                 row(L("Dialog"), m.effectiveBoostDB > 0.25 ? String(format: L("Stimmen +%.1f dB"), m.effectiveBoostDB) : "–")
                 row(L("Musik"), m.musicDuckDB > 0.5 ? String(format: "−%.0f dB", m.musicDuckDB) : "–")

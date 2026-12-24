@@ -1,11 +1,11 @@
 # Contributing
 
-Volumizer has one goal: a relaxed film evening without adjusting the volume. Changes should make action quieter, dialogue clearer or ad muting more reliable.
+Couchpegel has one goal: a relaxed film evening without adjusting the volume. Changes should make action quieter, dialogue clearer or ad muting more reliable.
 
 ## Build and test
 
 ```bash
-./build-mac.sh      # builds build/Volumizer.app
+./build-mac.sh      # builds build/Couchpegel.app
 ./tests/run.sh      # offline tests for sound balance and repeated ads
 ```
 
