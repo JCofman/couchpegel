@@ -101,16 +101,16 @@ struct DebugOverlayView: View {
     @MainActor
     static func headline(model: AppModel, ads: AdDetectionModel) -> Headline {
         let m = model.meters
-        guard model.isRunning else { return Headline(text: "Aus – Originalton", icon: "power", color: .secondary) }
-        if !model.processingOn { return Headline(text: "Vergleich – Originalton", icon: "ear", color: .secondary) }
-        if m.adMuted > 0.5 { return Headline(text: "Werbung → stumm", icon: "speaker.slash.fill", color: .pink) }
+        guard model.isRunning else { return Headline(text: L("Aus – Originalton"), icon: "power", color: .secondary) }
+        if !model.processingOn { return Headline(text: L("Vergleich – Originalton"), icon: "ear", color: .secondary) }
+        if m.adMuted > 0.5 { return Headline(text: L("Werbung → stumm"), icon: "speaker.slash.fill", color: .pink) }
         if m.actionDuckDB > 1 || m.compressionDB > 4 {
-            return Headline(text: "Action → leiser", icon: "burst.fill", color: .orange)
+            return Headline(text: L("Action → leiser"), icon: "burst.fill", color: .orange)
         }
-        if m.loudDuckDB > 1 { return Headline(text: "Plötzlich laut → leiser", icon: "speaker.badge.exclamationmark", color: .orange) }
-        if m.effectiveBoostDB > 0.5 { return Headline(text: "Dialog → lauter", icon: "person.wave.2.fill", color: .accentColor) }
-        if m.musicDuckDB > 1 { return Headline(text: "Musik → etwas leiser", icon: "music.note", color: .purple) }
-        return Headline(text: "Nichts zu tun", icon: "checkmark.circle", color: .green)
+        if m.loudDuckDB > 1 { return Headline(text: L("Plötzlich laut → leiser"), icon: "speaker.badge.exclamationmark", color: .orange) }
+        if m.effectiveBoostDB > 0.5 { return Headline(text: L("Dialog → lauter"), icon: "person.wave.2.fill", color: .accentColor) }
+        if m.musicDuckDB > 1 { return Headline(text: L("Musik → etwas leiser"), icon: "music.note", color: .purple) }
+        return Headline(text: L("Nichts zu tun"), icon: "checkmark.circle", color: .green)
     }
 
     private var m: DSPMeters { model.meters }
@@ -125,37 +125,37 @@ struct DebugOverlayView: View {
             }
             if model.isRunning {
                 if m.adMuted > 0.5 {
-                    Text("Grund: \(adReason)").font(.caption).foregroundStyle(.secondary)
+                    Text(L("Grund: %@", adReason)).font(.caption).foregroundStyle(.secondary)
                 }
-                section("Was Volumizer macht")
-                row("Action", actionText)
-                row("Dialog", m.effectiveBoostDB > 0.25 ? String(format: "Stimmen +%.1f dB", m.effectiveBoostDB) : "–")
-                row("Musik", m.musicDuckDB > 0.5 ? String(format: "−%.0f dB", m.musicDuckDB) : "–")
-                row("Angleichen", abs(m.levelerDB) > 0.5 ? String(format: "%+.0f dB", m.levelerDB) : "–")
-                row("Werbung", m.adMuted > 0.5 ? "stumm" : (model.adMute ? "nicht erkannt" : "Stumm-Schalter aus"))
+                section(L("Was Volumizer macht"))
+                row(L("Action"), actionText)
+                row(L("Dialog"), m.effectiveBoostDB > 0.25 ? String(format: L("Stimmen +%.1f dB"), m.effectiveBoostDB) : "–")
+                row(L("Musik"), m.musicDuckDB > 0.5 ? String(format: "−%.0f dB", m.musicDuckDB) : "–")
+                row(L("Angleichen"), abs(m.levelerDB) > 0.5 ? String(format: "%+.0f dB", m.levelerDB) : "–")
+                row(L("Werbung"), m.adMuted > 0.5 ? L("stumm") : (model.adMute ? L("nicht erkannt") : L("Stumm-Schalter aus")))
 
-                section("Was erkannt wird")
+                section(L("Was erkannt wird"))
                 if model.sceneDetection {
                     if m.sceneActive > 0.5 {
-                        bar("Sprache", m.sceneSpeech, .accentColor)
-                        bar("Musik", m.sceneMusic, .purple)
-                        bar("Action", m.sceneAction, .orange)
+                        bar(L("Sprache"), m.sceneSpeech, .accentColor)
+                        bar(L("Musik"), m.sceneMusic, .purple)
+                        bar(L("Action"), m.sceneAction, .orange)
                     } else {
-                        row("Ton", "hört zu …")
+                        row(L("Ton"), L("hört zu …"))
                     }
                 }
                 row("Chrome", chromeText)
                 if ads.enabled && ads.status.running {
-                    row("Werbe-Wert", String(format: "%.0f %% (%@)", ads.status.combined * 100, topAdSignal))
+                    row(L("Werbe-Wert"), String(format: "%.0f %% (%@)", ads.status.combined * 100, topAdSignal))
                 }
-                if model.layaOn { row("Bild (laya)", pictureText) }
+                if model.layaOn { row(L("Bild (laya)"), pictureText) }
 
-                section("Pegel")
-                OverlayMeter(title: "Original", db: m.inputDB)
-                OverlayMeter(title: "Bearbeitet", db: m.outputDB)
+                section(L("Pegel"))
+                OverlayMeter(title: L("Original"), db: m.inputDB)
+                OverlayMeter(title: L("Bearbeitet"), db: m.outputDB)
             }
             if !events.items.isEmpty {
-                section("Zuletzt")
+                section(L("Zuletzt"))
                 ForEach(Array(events.items.enumerated()), id: \.offset) { _, e in
                     Text("\(e.0.formatted(date: .omitted, time: .standard))  \(e.1)")
                         .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
@@ -172,47 +172,47 @@ struct DebugOverlayView: View {
 
     private var actionText: String {
         var parts: [String] = []
-        if m.actionDuckDB >= 0.5 { parts.append(String(format: "Szene −%.0f dB", m.actionDuckDB)) }
-        if m.compressionDB >= 0.5 { parts.append(String(format: "Spitzen −%.0f dB", m.compressionDB)) }
+        if m.actionDuckDB >= 0.5 { parts.append(String(format: L("Szene −%.0f dB"), m.actionDuckDB)) }
+        if m.compressionDB >= 0.5 { parts.append(String(format: L("Spitzen −%.0f dB"), m.compressionDB)) }
         return parts.isEmpty ? "–" : parts.joined(separator: ", ")
     }
 
     private var adReason: String {
         if model.browserAdActive, let t = model.liveBrowserTabs.first(where: \.ad) {
-            return "Chrome-Erweiterung meldet Werbung auf \(t.site)"
+            return L("Chrome-Erweiterung meldet Werbung auf %@", t.site)
         }
-        return "Ton-Erkennung sicher (\(topAdSignal))"
+        return L("Ton-Erkennung sicher (%@)", topAdSignal)
     }
 
     private var topAdSignal: String {
         let s = ads.status
         let mx = max(s.repeatScore, s.breakScore * 0.6, s.nowPlayingScore * 0.9)
-        if mx < 0.05 { return "kein Signal" }
-        if mx == s.repeatScore { return "Spot schon mal gehört" }
-        if mx == s.nowPlayingScore * 0.9 { return "Medien-Info" }
-        return "Pause + Lautstärkesprung"
+        if mx < 0.05 { return L("kein Signal") }
+        if mx == s.repeatScore { return L("Spot schon mal gehört") }
+        if mx == s.nowPlayingScore * 0.9 { return L("Medien-Info") }
+        return L("Pause + Lautstärkesprung")
     }
 
     private var chromeText: String {
-        guard model.browserAdOn else { return "aus" }
+        guard model.browserAdOn else { return L("aus") }
         let live = model.liveBrowserTabs
-        if let t = live.first(where: \.ad) { return "Werbung auf \(t.site)" }
-        if live.isEmpty { return "nicht verbunden" }
-        return live.map(\.site).joined(separator: ", ") + " – keine Werbung"
+        if let t = live.first(where: \.ad) { return L("Werbung auf %@", t.site) }
+        if live.isEmpty { return L("nicht verbunden") }
+        return L("%@ – keine Werbung", live.map(\.site).joined(separator: ", "))
     }
 
     private var pictureText: String {
         switch model.layaFrame.state {
-        case "keine Erlaubnis": return "keine Bildschirm-Erlaubnis"
-        case "schwarz": return "Bild schwarz (Kopierschutz)"
-        case "fehlt": return "kein Film-Fenster"
+        case "keine Erlaubnis": return L("keine Bildschirm-Erlaubnis")
+        case "schwarz": return L("Bild schwarz (Kopierschutz)")
+        case "fehlt": return L("kein Film-Fenster")
         default: break
         }
-        guard let r = model.layaResult else { return "startet …" }
+        guard let r = model.layaResult else { return L("startet …") }
         let age = Int(Date().timeIntervalSince(r.at))
         return r.choice == "werbung"
-            ? "Werbung \(Int(r.adProbability * 100)) % (vor \(age) s, nur Anzeige)"
-            : "Film (vor \(age) s)"
+            ? L("Werbung %lld %% (vor %lld s, nur Anzeige)", Int(r.adProbability * 100), age)
+            : L("Film (vor %lld s)", age)
     }
 
     // MARK: Bausteine

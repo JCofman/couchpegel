@@ -2,6 +2,7 @@
 # Offline-Tests ohne App-Neustart: ./tests/run.sh   (Extension: tests/extension.html über einen lokalen Webserver)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python3 tests/strings.py
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 SRC=($(ls Volumizer/*.swift Shared/*.swift | grep -v VolumizerApp.swift))
 B=(swiftc -O -parse-as-library -swift-version 5 -target arm64-apple-macos14.2 -module-name T)

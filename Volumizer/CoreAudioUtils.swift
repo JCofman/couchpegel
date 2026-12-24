@@ -14,7 +14,7 @@ struct CoreAudioError: LocalizedError {
         let n = UInt32(bitPattern: status)
         let bytes = [UInt8((n >> 24) & 0xFF), UInt8((n >> 16) & 0xFF), UInt8((n >> 8) & 0xFF), UInt8(n & 0xFF)]
         let fourCC = bytes.allSatisfy { $0 >= 32 && $0 < 127 } ? " ('\(String(bytes: bytes, encoding: .ascii) ?? "")')" : ""
-        return "\(what) fehlgeschlagen: \(status)\(fourCC)"
+        return L("%@ fehlgeschlagen: %@", what, "\(status)\(fourCC)")
     }
 }
 
@@ -46,7 +46,7 @@ extension AudioObjectID {
         let err = withUnsafeMutablePointer(to: &value) { ptr in
             AudioObjectGetPropertyData(self, &addr, 0, nil, &size, ptr)
         }
-        guard err == noErr else { throw CoreAudioError(err, "Eigenschaft lesen") }
+        guard err == noErr else { throw CoreAudioError(err, L("Eigenschaft lesen")) }
         return value
     }
 
@@ -61,7 +61,7 @@ extension AudioObjectID {
                 AudioObjectGetPropertyData(self, &addr, UInt32(MemoryLayout<Q>.size), qp, &size, vp)
             }
         }
-        guard err == noErr else { throw CoreAudioError(err, "Eigenschaft lesen") }
+        guard err == noErr else { throw CoreAudioError(err, L("Eigenschaft lesen")) }
         return value
     }
 
@@ -73,7 +73,7 @@ extension AudioObjectID {
         let err = withUnsafeMutablePointer(to: &value) { ptr in
             AudioObjectGetPropertyData(self, &addr, 0, nil, &size, ptr)
         }
-        guard err == noErr, let str = value else { throw CoreAudioError(err, "Text lesen") }
+        guard err == noErr, let str = value else { throw CoreAudioError(err, L("Text lesen")) }
         return str.takeRetainedValue() as String
     }
 
@@ -82,12 +82,12 @@ extension AudioObjectID {
         var addr = address(selector)
         var size: UInt32 = 0
         var err = AudioObjectGetPropertyDataSize(self, &addr, 0, nil, &size)
-        guard err == noErr else { throw CoreAudioError(err, "Listengröße lesen") }
+        guard err == noErr else { throw CoreAudioError(err, L("Listengröße lesen")) }
         let count = Int(size) / MemoryLayout<AudioObjectID>.size
         guard count > 0 else { return [] }
         var ids = [AudioObjectID](repeating: .unknown, count: count)
         err = AudioObjectGetPropertyData(self, &addr, 0, nil, &size, &ids)
-        guard err == noErr else { throw CoreAudioError(err, "Liste lesen") }
+        guard err == noErr else { throw CoreAudioError(err, L("Liste lesen")) }
         return ids
     }
 }
@@ -97,7 +97,7 @@ extension AudioObjectID {
 enum AudioSystem {
     static func defaultOutputDevice() throws -> AudioDeviceID {
         let id: AudioDeviceID = try AudioObjectID.system.read(kAudioHardwarePropertyDefaultOutputDevice, initial: .unknown)
-        guard id != .unknown else { throw VolumizerError("Kein Ausgabegerät gefunden.") }
+        guard id != .unknown else { throw VolumizerError(L("Kein Ausgabegerät gefunden.")) }
         return id
     }
 
@@ -106,7 +106,7 @@ enum AudioSystem {
     }
 
     static func deviceName(_ device: AudioDeviceID) -> String {
-        (try? device.readString(kAudioObjectPropertyName)) ?? "Ausgabegerät"
+        (try? device.readString(kAudioObjectPropertyName)) ?? L("Ausgabegerät")
     }
 
     static func sampleRate(_ device: AudioDeviceID) -> Double {

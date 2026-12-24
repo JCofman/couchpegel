@@ -246,27 +246,27 @@ final class AdDetector: @unchecked Sendable {
         s.hashesPerSecond = hps
         s.history = history
 
-        if !repeatOn { s.repeatText = "aus" }
+        if !repeatOn { s.repeatText = L("aus") }
         else if let m = tracker.lastMatch, Date().timeIntervalSince1970 - tracker.lastMatchTime < 10 {
-            let age = m.ageSeconds < 3600 ? "\(Int(m.ageSeconds / 60)) min" : (m.ageSeconds < 86_400 ? "\(Int(m.ageSeconds / 3600)) h" : "\(Int(m.ageSeconds / 86_400)) Tg.")
-            s.repeatText = (m.isAd ? "bekannter Spot" : "lief schon mal") + " vor \(age) · \(m.votes)/\(m.queryHashes) Treffer"
+            let age = m.ageSeconds < 3600 ? "\(Int(m.ageSeconds / 60)) min" : (m.ageSeconds < 86_400 ? "\(Int(m.ageSeconds / 3600)) h" : L("%lld Tg.", Int(m.ageSeconds / 86_400)))
+            s.repeatText = L(m.isAd ? "bekannter Spot vor %@ · %lld/%lld Treffer" : "lief schon mal vor %@ · %lld/%lld Treffer", age, m.votes, m.queryHashes)
         } else {
-            s.repeatText = hps < 5 ? "zu leise für Fingerabdruck" : "nichts Bekanntes · \(Int(hps)) Hashes/s"
+            s.repeatText = hps < 5 ? L("zu leise für Fingerabdruck") : L("nichts Bekanntes · %lld Hashes/s", Int(hps))
         }
 
-        if !breakOn { s.breakText = "aus" }
+        if !breakOn { s.breakText = L("aus") }
         else if let e = breaks.lastEvent {
             let ago = Int(Date().timeIntervalSince(e.at))
-            let jump = e.postDB.map { String(format: "%+.1f dB danach", $0 - e.preDB) } ?? "misst …"
-            s.breakText = "\(e.kind) vor \(ago) s · \(jump)"
+            let jump = e.postDB.map { String(format: L("%+.1f dB danach"), $0 - e.preDB) } ?? L("misst …")
+            s.breakText = L("%@ vor %lld s · %@", L(e.kind), Int(ago), jump)
         } else {
-            s.breakText = "noch keine Pause erkannt"
+            s.breakText = L("noch keine Pause erkannt")
         }
 
-        if !nowPlayingOn { s.nowPlayingText = "aus" }
-        else if let err = nowPlaying.lastError { s.nowPlayingText = "nicht lesbar: \(err.prefix(60))" }
-        else if !npSeen { s.nowPlayingText = "wartet auf macOS …" }
-        else if !npLogic.current.available { s.nowPlayingText = "kein Player meldet etwas" }
+        if !nowPlayingOn { s.nowPlayingText = L("aus") }
+        else if let err = nowPlaying.lastError { s.nowPlayingText = L("nicht lesbar: %@", String(err.prefix(60))) }
+        else if !npSeen { s.nowPlayingText = L("wartet auf macOS …") }
+        else if !npLogic.current.available { s.nowPlayingText = L("kein Player meldet etwas") }
         else {
             let c = npLogic.current
             let d = c.duration > 0 ? " · \(Self.time(c.duration))" : ""
@@ -354,7 +354,7 @@ struct AdDetectionSummary: View {
 
     var body: some View {
         if ads.enabled && ads.status.running && ads.status.combined >= 0.5 {
-            Label(String(format: "Werbung vermutet (%.0f %%) – %@", ads.status.combined * 100, topReason),
+            Label(String(format: L("Werbung vermutet (%.0f %%) – %@"), ads.status.combined * 100, topReason),
                   systemImage: "megaphone")
                 .font(.caption).foregroundStyle(.orange).lineLimit(1)
         }
@@ -363,9 +363,9 @@ struct AdDetectionSummary: View {
     private var topReason: String {
         let s = ads.status
         let m = max(s.repeatScore, s.breakScore * 0.6, s.nowPlayingScore * 0.9)
-        if m == s.repeatScore { return "Wiederholung" }
-        if m == s.nowPlayingScore * 0.9 { return "Medien-Info" }
-        return "Pause + Sprung"
+        if m == s.repeatScore { return L("Wiederholung") }
+        if m == s.nowPlayingScore * 0.9 { return L("Medien-Info") }
+        return L("Pause + Sprung")
     }
 }
 
@@ -378,42 +378,42 @@ struct AdDetectionPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Werbe-Erkennung").font(.caption.bold())
+                Text(L("Werbe-Erkennung")).font(.caption.bold())
                 if ads.enabled && ads.status.running {
                     bar(ads.status.combined, width: 90)
                     Text(String(format: "%.0f %%", ads.status.combined * 100))
                         .font(.caption.bold()).monospacedDigit()
                         .foregroundStyle(ads.status.combined >= 0.75 ? Color.orange : (ads.status.combined >= 0.4 ? Color.yellow : Color.secondary))
-                    Text(ads.status.combined >= 0.75 ? "→ wird abgesenkt" : (ads.status.combined >= 0.3 ? "→ Wächter empfindlicher" : ""))
+                    Text(ads.status.combined >= 0.75 ? L("→ wird abgesenkt") : (ads.status.combined >= 0.3 ? L("→ Wächter empfindlicher") : ""))
                         .font(.caption2).foregroundStyle(.secondary)
                 } else {
-                    Text(!ads.enabled ? "aus" : (running ? "startet …" : "wartet auf Start"))
+                    Text(!ads.enabled ? L("aus") : (running ? L("startet …") : L("wartet auf Start")))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if ads.enabled && ads.status.running && !ads.status.history.isEmpty {
                     Sparkline(values: ads.status.history).frame(width: 110, height: 16)
-                        .help("Werbe-Wert der letzten 60 s")
+                        .help(L("Werbe-Wert der letzten 60 s"))
                 }
             }
             if ads.enabled {
-                signal("Wiederholung", "repeat", $ads.repeatOn, ads.status.repeatScore, ads.status.repeatText,
-                       help: "Ton-Fingerabdruck: Lief dieser Abschnitt schon einmal (vor > 4 min oder in einer früheren Sitzung)? Gespeichert: \(ads.status.clips) Abschnitte, davon \(ads.status.adClips) als Werbung gelernt.")
-                signal("Pause", "pause", $ads.breakOn, ads.status.breakScore, ads.status.breakText,
-                       help: "Kurze Stille oder harter Schnitt, danach lauter als vorher")
-                signal("Medien-Info", "info.circle", $ads.nowPlayingOn, ads.status.nowPlayingScore, ads.status.nowPlayingText,
-                       help: "Titel/Länge aus „Läuft gerade“ von macOS (privates MediaRemote, über osascript gelesen)")
+                signal(L("Wiederholung"), "repeat", $ads.repeatOn, ads.status.repeatScore, ads.status.repeatText,
+                       help: L("Ton-Fingerabdruck: Lief dieser Abschnitt schon einmal (vor > 4 min oder in einer früheren Sitzung)? Gespeichert: %lld Abschnitte, davon %lld als Werbung gelernt.", ads.status.clips, ads.status.adClips))
+                signal(L("Pause"), "pause", $ads.breakOn, ads.status.breakScore, ads.status.breakText,
+                       help: L("Kurze Stille oder harter Schnitt, danach lauter als vorher"))
+                signal(L("Medien-Info"), "info.circle", $ads.nowPlayingOn, ads.status.nowPlayingScore, ads.status.nowPlayingText,
+                       help: L("Titel/Länge aus „Läuft gerade“ von macOS (privates MediaRemote, über osascript gelesen)"))
                 HStack {
-                    Text("\(ads.status.clips) Abschnitte gemerkt · \(ads.status.adClips) als Werbung")
+                    Text(L("%lld Abschnitte gemerkt · %lld als Werbung", ads.status.clips, ads.status.adClips))
                         .font(.caption2).foregroundStyle(.tertiary)
                     if !levelerOn {
-                        Text("· Lautstärke-Ausgleich ist aus, Werbung wird nicht abgesenkt")
+                        Text(L("· Lautstärke-Ausgleich ist aus, Werbung wird nicht abgesenkt"))
                             .font(.caption2).foregroundStyle(.orange)
                     }
                     Spacer()
-                    Button("Vergessen") { ads.forgetLearned() }
+                    Button(L("Vergessen")) { ads.forgetLearned() }
                         .buttonStyle(.borderless).font(.caption2)
-                        .help("Alle gespeicherten Ton-Fingerabdrücke löschen")
+                        .help(L("Alle gespeicherten Ton-Fingerabdrücke löschen"))
                 }
             }
         }
@@ -468,7 +468,7 @@ private struct Sparkline: View {
 struct AdMasterToggle: View {
     @ObservedObject var ads: AdDetectionModel
     var body: some View {
-        Toggle("Werbe-Erkennung (Wiederholung, Pausen, Medien-Info)", isOn: $ads.enabled)
-            .help("Erkennt Werbespots beim zweiten Mal am Ton-Fingerabdruck, an Pausen mit Lautstärkesprung und an den Medien-Infos von macOS. Hilft dem Werbe-Wächter; Details im Transparent-Modus.")
+        Toggle(L("Werbe-Erkennung (Wiederholung, Pausen, Medien-Info)"), isOn: $ads.enabled)
+            .help(L("Erkennt Werbespots beim zweiten Mal am Ton-Fingerabdruck, an Pausen mit Lautstärkesprung und an den Medien-Infos von macOS. Hilft dem Werbe-Wächter; Details im Transparent-Modus."))
     }
 }

@@ -5,7 +5,8 @@ cd "$(dirname "$0")"
 
 APP=build/Volumizer.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp -R Volumizer/*.lproj "$APP/Contents/Resources/"
 
 swiftc -O -parse-as-library -swift-version 5 \
   -target arm64-apple-macos14.2 \

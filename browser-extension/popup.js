@@ -1,4 +1,6 @@
 const $ = (id) => document.getElementById(id);
+const t = (key, fallback) => chrome.i18n.getMessage(key) || fallback;
+for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n, el.textContent);
 chrome.storage.local.get("enabled").then(({ enabled = true }) => { $("enabled").checked = enabled; });
 $("enabled").addEventListener("change", (e) => chrome.storage.local.set({ enabled: e.target.checked }));
 
@@ -7,17 +9,18 @@ async function refresh() {
   try { status = await (await fetch("http://127.0.0.1:47823/status")).json(); } catch (_) {}
   $("appDot").className = "dot " + (status ? "ok" : "bad");
   $("app").textContent = status
-    ? `Volumizer verbunden${status.enabled ? "" : " (Signal in der App aus)"}${status.adActive ? " – senkt gerade ab" : ""}`
-    : "Volumizer nicht erreichbar (App läuft?)";
+    ? [t("connected", "Volumizer verbunden"), !status.enabled && t("signalOff", "(Signal in der App aus)"),
+       status.adActive && t("muting", "– Werbung läuft gerade")].filter(Boolean).join(" ")
+    : t("offline", "Volumizer nicht erreichbar (App läuft?)");
   const r = await chrome.runtime.sendMessage({ type: "popup" });
   const box = $("tabs");
   box.textContent = "";
-  for (const [id, t] of Object.entries(r?.tabs || {})) {
+  for (const [, tab] of Object.entries(r?.tabs || {})) {
     const d = document.createElement("div");
     d.className = "row";
-    d.innerHTML = `<span class="dot ${t.ad ? "ad" : "ok"}"></span>`;
+    d.innerHTML = `<span class="dot ${tab.ad ? "ad" : "ok"}"></span>`;
     const s = document.createElement("span");
-    s.textContent = `${t.site}: ${t.ad ? "Werbung (" + t.reason + ")" : "kein Ad"}`;
+    s.textContent = `${tab.site}: ${tab.ad ? t("ad", "Werbung") + " (" + tab.reason + ")" : t("noAd", "keine Werbung")}`;
     d.appendChild(s);
     box.appendChild(d);
   }

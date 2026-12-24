@@ -12,18 +12,23 @@ Volumizer is a small Mac app that takes care of this for you:
 
 Turn it on, start your film and leave the volume alone. It lives in the menu bar and works on the sound your Mac plays, whether that's Netflix, Prime Video, YouTube or a video player.
 
-> **Not ready for everyone yet.** There is no ready-made download, so for now you need to use Terminal once. The app is in German, and muting ads on Netflix and Prime Video still has to be confirmed on real ad breaks.
+> **Not ready for everyone yet.** There is no ready-made download, so for now you need to use Terminal once. Muting ads on Netflix and Prime Video still has to be confirmed on real ad breaks.
+
+<p>
+  <img src="docs/images/menu.png" width="320" alt="The Volumizer menu with the modes Film, Night and Dialogue only">
+  <img src="docs/images/welcome.png" width="320" alt="The welcome screen with two setup steps">
+</p>
 
 ## Using it
 
 1. Click the speaker icon in the menu bar and turn on the switch.
 2. Pick a mode:
    - **Film:** balanced, for normal volume
-   - **Nacht** (night): action much quieter, dialogue clearly louder
-   - **Nur Dialog** (dialogue only): voices as clear as possible
+   - **Night:** action much quieter, dialogue clearly louder
+   - **Dialogue only:** voices as clear as possible
 3. Start your film.
 
-If the sound is muted and it isn't an ad, click „Ist keine Werbung – Ton an“ and it comes back at once. Turning Volumizer off always gives you the original sound.
+If the sound is muted and it isn't an ad, click **Not an ad – sound on** and it comes back at once. Turning Volumizer off always gives you the original sound.
 
 ## Installing it
 
@@ -43,17 +48,18 @@ git clone https://github.com/JCofman/volumizer.git
 cd volumizer && ./build-mac.sh && open build/Volumizer.app
 ```
 
-**2. Allow the sound.** Turn Volumizer on. macOS asks whether it may record system audio, which it needs in order to adjust the sound. If macOS doesn't ask, turn Volumizer on under System Settings → Privacy & Security → Screen & System Audio Recording.
+**2. Follow the welcome screen.** It opens from the menu bar on the first start and has two steps:
 
-**3. Add the Chrome extension for ads.** Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the `browser-extension` folder. Then reload the tab with your film. Without the extension, Volumizer only mutes ads it has already learned, so new ones stay audible.
+- **Allow the sound:** macOS asks whether Volumizer may record system audio. It needs this to adjust the sound.
+- **Mute ads:** add the small Chrome extension. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the `browser-extension` folder. Then open Netflix, Prime Video or YouTube. Without the extension, Volumizer only mutes ads it has already learned, so new ones stay audible.
 
-You can ignore the app's request for screen recording. It belongs to an optional experiment, which you can switch off with „Werbung auch am Bild erkennen (Test)“.
+The app is in English or German, depending on your Mac's language.
 
 ## Something not working?
 
-- **No sound after turning it on:** the audio permission is usually missing. Turning Volumizer off brings the original sound back at once.
-- **Error „Process Tap erstellen“:** remove Volumizer from the audio recording list in System Settings, add it again and restart the app.
-- **One app isn't processed:** choose „Gesamter Mac-Ton“ (all Mac sound) as the source.
+- **No sound after turning it on:** the audio permission is usually missing. Check System Settings → Privacy & Security → Screen & System Audio Recording. Turning Volumizer off brings the original sound back at once.
+- **Error “Creating the audio tap”:** remove Volumizer from the audio recording list in System Settings, add it again and restart the app.
+- **One app isn't processed:** choose **All Mac sound** as the source.
 
 ## Privacy
 

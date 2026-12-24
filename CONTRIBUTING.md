@@ -14,7 +14,7 @@ The tests use the German system voice "Anna". For the Chrome extension, run `pyt
 ## Good to know
 
 - Code in the audio thread must not allocate memory or wait for locks.
-- The interface and code comments are in German. English is welcome in issues and pull requests.
+- The app speaks English and German; new texts need both (see [Languages](docs/DEVELOPMENT.md#languages)). Code comments are in German. English is welcome in issues and pull requests.
 - Don't copy code from projects whose license doesn't allow it, and name your sources.
 
 ## Reporting an ad that wasn't muted

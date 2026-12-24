@@ -48,6 +48,15 @@ final class AppModel: ObservableObject {
     /// Werbung ist gerade erkannt und der Ton stumm.
     var adMutedNow: Bool { isRunning && meters.adMuted > 0.5 }
 
+    /// Erster Start abgeschlossen (WelcomeView).
+    @Published var welcomeDone: Bool { didSet { defaults.set(welcomeDone, forKey: "welcomeDone") } }
+
+    func openAudioSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     // MARK: Was der Nutzer tun muss (wird oben im Menü gezeigt)
 
     /// Bild-Check ist an, aber macOS erlaubt keine Bildschirmaufnahme.
@@ -107,12 +116,12 @@ final class AppModel: ObservableObject {
     /// „Keine Werbung“ gedrückt: Browser-Signal ignorieren, bis es von selbst endet.
     private var browserAdRejected = false
     var browserAdSummary: String {
-        guard browserAdOn else { return "aus" }
-        guard browserServerUp else { return "Server startet …" }
+        guard browserAdOn else { return L("aus") }
+        guard browserServerUp else { return L("Server startet …") }
         let live = liveBrowserTabs
         if let t = live.first(where: \.ad) { return "\(t.site): \(t.reason)" }
-        if live.isEmpty { return "keine Erweiterung verbunden" }
-        return live.map(\.site).joined(separator: ", ") + " – kein Ad"
+        if live.isEmpty { return L("keine Erweiterung verbunden") }
+        return L("%@ – kein Ad", live.map(\.site).joined(separator: ", "))
     }
 
     /// Transparent-Modus (Debug): Menü bleibt offen und zeigt Original und Angepasst nebeneinander.
@@ -149,9 +158,9 @@ final class AppModel: ObservableObject {
     init() {
         let d = UserDefaults.standard
         d.register(defaults: [
-            "processingOn": true, "dialogBoost": 4.0, "nightMode": 0.6,
+            "processingOn": true, "dialogBoost": 4.0, "nightMode": 0.5,
             "levelerOn": true, "adDuck": 6.0, "outputGain": 0.0,
-            "sceneDetection": true, "layaOn": true,
+            "sceneDetection": true, "layaOn": false,
             "browserAdOn": true, "browserAdDuck": 15.0,
             "adMute": true, "debugMode": false
         ])
@@ -164,12 +173,10 @@ final class AppModel: ObservableObject {
         sceneDetection = d.bool(forKey: "sceneDetection")
         adMute = d.bool(forKey: "adMute")
         debugMode = d.bool(forKey: "debugMode")
-        // Bild-Check (laya) ist seit Dez. 2026 standardmäßig an, auch ohne Debug-Modus.
-        if !d.bool(forKey: "layaDefaultOnV1") {
-            d.set(true, forKey: "layaDefaultOnV1")
-            d.set(true, forKey: "layaOn")
-        }
+        // Bild-Check (laya) ist ein Experiment: für neue Nutzer aus, wer ihn anhat, behält ihn.
         layaOn = d.bool(forKey: "layaOn")
+        // Wer Volumizer schon einmal benutzt hat, braucht keine Begrüßung.
+        welcomeDone = d.bool(forKey: "welcomeDone") || d.object(forKey: "runningOn") != nil
         browserAdOn = d.bool(forKey: "browserAdOn")
         browserAdDuck = d.double(forKey: "browserAdDuck")
         push()
@@ -403,7 +410,7 @@ final class AppModel: ObservableObject {
         guard remoteClients > 0 else { return }
         let m = engine.shared.meters.pointee
         let sourceName = selectedSourceID == "system"
-            ? "Gesamter Mac-Ton"
+            ? L("Gesamter Mac-Ton")
             : (apps.first { $0.id == selectedSourceID }?.name ?? selectedSourceID)
 
         var state = RemoteState()
@@ -434,7 +441,7 @@ final class AppModel: ObservableObject {
         guard selectedSourceID != "system" else { return .wholeSystem }
         refreshApps()                                    // Prozess-IDs ändern sich (z. B. neuer Tab)
         guard let app = apps.first(where: { $0.id == selectedSourceID }) else {
-            throw VolumizerError("Die gewählte App spielt gerade keinen Ton. Starte erst das Video, dann Volumizer.")
+            throw VolumizerError(L("Die gewählte App spielt gerade keinen Ton. Starte erst das Video, dann Volumizer."))
         }
         return .app(app)
     }

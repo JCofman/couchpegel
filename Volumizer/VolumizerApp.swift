@@ -40,7 +40,7 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
                     : (muted ? "speaker.slash.circle.fill" : "speaker.wave.2.circle.fill")
                 self?.statusItem.button?.image = NSImage(
                     systemSymbolName: name,
-                    accessibilityDescription: muted ? "Volumizer – Werbung stumm" : "Volumizer")
+                    accessibilityDescription: muted ? L("Volumizer – Werbung stumm") : "Volumizer")
             }
             .store(in: &cancellables)
 
@@ -58,6 +58,14 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
             self?.popover.behavior = on ? .applicationDefined : .transient
         }
         if model.transparentMode { model.onTransparentChange?(true) }
+        // Erster Start: Begrüßung von selbst zeigen und offen lassen, während macOS fragt oder Chrome vorne ist
+        model.$welcomeDone
+            .sink { [weak self] done in
+                guard let self else { return }
+                self.popover.behavior = done && !self.model.transparentMode ? .transient : .applicationDefined
+            }
+            .store(in: &cancellables)
+        if !model.welcomeDone { DispatchQueue.main.async { self.show() } }
         if CommandLine.arguments.contains("--snapshot") || CommandLine.arguments.contains("--transparent") {
             model.debugMode = true
             if !model.transparentMode { model.transparentMode = true }

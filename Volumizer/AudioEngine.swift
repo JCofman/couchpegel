@@ -85,7 +85,7 @@ final class AudioEngine {
             let exclude = AudioSystem.ownProcessObject().map { [$0] } ?? []
             description = CATapDescription(stereoGlobalTapButExcludeProcesses: exclude)
         case .app(let app):
-            guard !app.processObjects.isEmpty else { throw VolumizerError("\(app.name) spielt gerade keinen Ton.") }
+            guard !app.processObjects.isEmpty else { throw VolumizerError(L("%@ spielt gerade keinen Ton.", app.name)) }
             description = CATapDescription(stereoMixdownOfProcesses: app.processObjects)
         }
         // Original stumm schalten, solange wir abgreifen – wir spielen die bearbeitete Version ab.
@@ -95,7 +95,7 @@ final class AudioEngine {
         var newTap = AudioObjectID.unknown
         let err = AudioHardwareCreateProcessTap(description, &newTap)
         guard err == noErr, newTap != .unknown else {
-            throw CoreAudioError(err, "Ton-Abgriff (Process Tap) erstellen – Berechtigung „Audioaufnahme“ erteilt?")
+            throw CoreAudioError(err, L("Ton-Abgriff (Process Tap) erstellen – Berechtigung „Audioaufnahme“ erteilt?"))
         }
         tapID = newTap
     }
@@ -124,7 +124,7 @@ final class AudioEngine {
         var newAggregate = AudioObjectID.unknown
         let err = AudioHardwareCreateAggregateDevice(description as CFDictionary, &newAggregate)
         guard err == noErr, newAggregate != .unknown else {
-            throw CoreAudioError(err, "Aggregate Device erstellen")
+            throw CoreAudioError(err, L("Aggregate Device erstellen"))
         }
         aggregateID = newAggregate
         processor.setSampleRate(AudioSystem.sampleRate(newAggregate))
@@ -136,11 +136,11 @@ final class AudioEngine {
         var err = AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, ioQueue) { _, inInput, _, outOutput, _ in
             processor.process(input: inInput, output: outOutput)
         }
-        guard err == noErr, let proc = procID else { throw CoreAudioError(err, "Audio-Callback anlegen") }
+        guard err == noErr, let proc = procID else { throw CoreAudioError(err, L("Audio-Callback anlegen")) }
         ioProcID = proc
 
         err = AudioDeviceStart(aggregateID, proc)
-        guard err == noErr else { throw CoreAudioError(err, "Audio starten") }
+        guard err == noErr else { throw CoreAudioError(err, L("Audio starten")) }
     }
 
     // MARK: Ausgabegerät wechselt (z. B. AirPods verbunden) → neu aufbauen

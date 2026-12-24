@@ -95,7 +95,7 @@ final class NowPlayingWatcher: @unchecked Sendable {
             try p.run()
             process = p
         } catch {
-            lastError = "osascript nicht startbar"
+            lastError = L("osascript nicht startbar")
             running = false
         }
     }
@@ -132,10 +132,10 @@ struct NowPlayingAdLogic {
 
     mutating func update(_ info: NowPlayingInfo) {
         current = info
-        guard info.available else { score = 0; reason = "keine Medien-Infos"; return }
+        guard info.available else { score = 0; reason = L("keine Medien-Infos"); return }
         let lower = (info.title + " " + info.artist).lowercased()
         if NowPlayingAdLogic.adWords.contains(where: { lower.contains($0) }) || lower.hasPrefix("ad ") || lower == "ad" {
-            score = 1; reason = "Titel: „\(info.title)“"; return
+            score = 1; reason = L("Titel: „%@“", info.title); return
         }
         // Stabilen Zustand als neuen Hauptinhalt übernehmen (≥ 60 s gleich und lang, oder ≥ 5 min gleich)
         if candidate.map({ same($0, info) }) != true { candidate = info; candidateSince = Date() }
@@ -148,18 +148,18 @@ struct NowPlayingAdLogic {
             }
         }
         guard let b = baseline else { return }
-        if same(b, info) { score = 0; reason = "Hauptinhalt"; return }
+        if same(b, info) { score = 0; reason = L("Hauptinhalt"); return }
 
         let titleChanged = info.title != b.title
         let durChanged = abs(info.duration - b.duration) > max(10, 0.05 * b.duration)
         // Eindeutig nur: Mitten in einem langen Film meldet der Player plötzlich etwas in Spotlänge.
         // Sonst (kurze Clips, Playlists) wäre jedes nächste kurze Video „Werbung“.
         if b.duration >= 600 && info.duration >= 5 && info.duration <= 75 {
-            score = 0.95; reason = "\(Int(info.duration)) s statt \(Int(b.duration / 60)) min"
+            score = 0.95; reason = L("%lld s statt %lld min", Int(info.duration), Int(b.duration / 60))
         } else if titleChanged || durChanged {
-            score = info.duration >= 600 ? 0 : 0.3; reason = titleChanged ? "anderer Titel: „\(info.title)“" : "andere Länge: \(Int(info.duration)) s"
+            score = info.duration >= 600 ? 0 : 0.3; reason = titleChanged ? L("anderer Titel: „%@“", info.title) : L("andere Länge: %lld s", Int(info.duration))
         } else {
-            score = 0; reason = "Hauptinhalt"
+            score = 0; reason = L("Hauptinhalt")
         }
     }
 

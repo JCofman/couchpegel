@@ -10,10 +10,10 @@
   code { font-size: 11px; }
 </style></head>
 <body>
-  <h1>Volumizer Werbe-Signal</h1>
-  <label class="row"><input type="checkbox" id="enabled"> Werbung an Volumizer melden</label>
+  <h1 data-i18n="name">Volumizer Werbe-Signal</h1>
+  <label class="row"><input type="checkbox" id="enabled"> <span data-i18n="report">Werbung an Volumizer melden</span></label>
   <div class="row"><span class="dot" id="appDot"></span><span id="app">…</span></div>
   <div id="tabs"></div>
-  <p class="muted">Erkennt Werbung über Player-Merkmale (YouTube <code>.ad-showing</code>, Prime <code>.atvwebplayersdk-ad-timer</code>, Netflix <code>ads-info</code> bzw. Text „Werbung 0:20“).</p>
+  <p class="muted" data-i18n="how">Erkennt Werbung an den Markierungen im Player von YouTube, Prime Video und Netflix.</p>
   <script src="popup.js"></script>
 </body></html>

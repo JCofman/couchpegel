@@ -1,0 +1,32 @@
+{
+  "name": {
+    "message": "Volumizer Ad Signal"
+  },
+  "description": {
+    "message": "Recognizes ads on YouTube, Prime Video and Netflix and reports them to the Volumizer app on this Mac."
+  },
+  "report": {
+    "message": "Report ads to Volumizer"
+  },
+  "how": {
+    "message": "Recognizes ads by the markers in the YouTube, Prime Video and Netflix players."
+  },
+  "connected": {
+    "message": "Connected to Volumizer"
+  },
+  "signalOff": {
+    "message": "(signal is off in the app)"
+  },
+  "muting": {
+    "message": "– an ad is running"
+  },
+  "offline": {
+    "message": "Can’t reach Volumizer (is the app running?)"
+  },
+  "ad": {
+    "message": "ad"
+  },
+  "noAd": {
+    "message": "no ad"
+  }
+}

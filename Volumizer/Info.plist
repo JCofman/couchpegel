@@ -3,7 +3,12 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>de</string>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>de</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Volumizer</string>
 	<key>CFBundleExecutable</key>
@@ -25,12 +30,12 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Damit du Volumizer mit der iPhone-App fernsteuern kannst.</string>
+	<string>So you can control Volumizer with the iPhone app.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_volumizer._tcp</string>
 	</array>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Volumizer gleicht den Ton von Filmen und Serien aus: Dialoge lauter, Explosionen und Werbung leiser.</string>
+	<string>Volumizer adjusts the sound of films and series: louder dialogue, quieter explosions and ads.</string>
 </dict>
 </plist>

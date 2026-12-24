@@ -187,14 +187,14 @@ struct TransparentPanel: View {
         let c = model.current
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 14) {
-                levelColumn("Original", sub: "Eingang", color: inColor, peak: c.inPeakDB, rms: c.inRMSDB, hold: model.inHold)
-                levelColumn("Angepasst", sub: "Ausgang · hörst du", color: outColor, peak: c.outPeakDB, rms: c.outRMSDB, hold: model.outHold)
+                levelColumn(L("Original"), sub: L("Eingang"), color: inColor, peak: c.inPeakDB, rms: c.inRMSDB, hold: model.inHold)
+                levelColumn(L("Angepasst"), sub: L("Ausgang · hörst du"), color: outColor, peak: c.outPeakDB, rms: c.outRMSDB, hold: model.outHold)
                 delta(c)
             }
-            chart("Wellenform – grau Original, farbig Angepasst", height: 64) {
+            chart(L("Wellenform – grau Original, farbig Angepasst"), height: 64) {
                 EnvelopeChart(history: model.history, inColor: inColor, outColor: outColor)
             }
-            chart("Lautheit RMS (dBFS) – Linie = Ziel \(Int(app.targetDB)) dB", height: 56) {
+            chart(L("Lautheit RMS (dBFS) – Linie = Ziel %lld dB", Int(app.targetDB)), height: 56) {
                 LineChart(history: model.history, lo: -60, hi: 0, guides: [Float(app.targetDB)], series: [
                     .init(color: inColor, width: 1.5) { $0.inRMSDB },
                     .init(color: outColor, width: 2) { $0.outRMSDB },
@@ -210,7 +210,7 @@ struct TransparentPanel: View {
                     .init(color: .green, width: 1.5) { $0.boostDB },
                 ])
             } title: {
-                legend("Regelung (dB)", [("Spitzen", .red), ("Ausgleich", .blue), ("Werbung", .orange), ("Browser", .teal), ("Action", .purple), ("Dialog", .green)])
+                legend(L("Regelung (dB)"), [(L("Spitzen"), .red), (L("Ausgleich"), .blue), (L("Werbung"), .orange), ("Browser", .teal), (L("Action"), .purple), (L("Dialog"), .green)])
             }
             chart(height: 44) {
                 LineChart(history: model.history, lo: 0, hi: 1, guides: [0.35], shade: { $0.loudSegment > 0.5 }, series: [
@@ -222,24 +222,24 @@ struct TransparentPanel: View {
                     .init(color: .orange, width: 2) { $0.action },
                 ])
             } title: {
-                legend("Szene (dünn = roh)", [("Sprache", .blue), ("Musik", .purple), ("Action", .orange)])
+                legend(L("Szene (dünn = roh)"), [(L("Sprache"), .blue), (L("Musik"), .purple), (L("Action"), .orange)])
             }
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
                 GridRow {
-                    detail("Dialog", String(format: "%+.2f dB", c.boostDB))
-                    detail("Kompressor", String(format: "%.1f:1 ab %.0f", c.compRatio, c.compThreshDB))
-                    detail("Spitzen", String(format: "−%.1f dB", c.compressionDB))
+                    detail(L("Dialog"), String(format: "%+.2f dB", c.boostDB))
+                    detail(L("Kompressor"), String(format: L("%.1f:1 ab %.0f"), c.compRatio, c.compThreshDB))
+                    detail(L("Spitzen"), String(format: "−%.1f dB", c.compressionDB))
                 }
                 GridRow {
-                    detail("Ausgleich", String(format: "%+.1f dB", c.levelerDB))
-                    detail("Werbe-Wächter", c.loudSegment > 0.5 ? String(format: "AKTIV −%.1f dB", c.adDuckDB)
-                                                                  : String(format: "ruhig −%.1f dB", c.adDuckDB))
-                    detail("Action", String(format: "−%.1f dB", c.actionDuckDB))
+                    detail(L("Ausgleich"), String(format: "%+.1f dB", c.levelerDB))
+                    detail(L("Werbe-Wächter"), c.loudSegment > 0.5 ? String(format: L("AKTIV −%.1f dB"), c.adDuckDB)
+                                                                  : String(format: L("ruhig −%.1f dB"), c.adDuckDB))
+                    detail(L("Action"), String(format: "−%.1f dB", c.actionDuckDB))
                 }
                 GridRow {
-                    detail("Browser-Werbung", c.browserAd > 0.5 ? String(format: "AKTIV −%.1f dB", c.browserDuckDB)
-                                                                : String(format: "ruhig −%.1f dB", c.browserDuckDB))
-                    detail("Quelle", app.browserAdSummary)
+                    detail(L("Browser-Werbung"), c.browserAd > 0.5 ? String(format: L("AKTIV −%.1f dB"), c.browserDuckDB)
+                                                                : String(format: L("ruhig −%.1f dB"), c.browserDuckDB))
+                    detail(L("Quelle"), app.browserAdSummary)
                     Text("")
                 }
             }
@@ -254,7 +254,7 @@ struct TransparentPanel: View {
             }
             BigMeter(peak: peak, rms: rms, hold: hold, color: color).frame(height: 12)
             HStack(spacing: 10) {
-                value("Spitze", peak)
+                value(L("Spitze"), peak)
                 value("RMS", rms)
             }
         }
@@ -264,7 +264,7 @@ struct TransparentPanel: View {
     private func delta(_ c: MeterFrame) -> some View {
         let d = (c.inRMSDB > -90 && c.outRMSDB > -90) ? c.outRMSDB - c.inRMSDB : 0
         return VStack(alignment: .trailing, spacing: 2) {
-            Text("Differenz").font(.caption2).foregroundStyle(.secondary)
+            Text(L("Differenz")).font(.caption2).foregroundStyle(.secondary)
             Text(String(format: "%+.1f dB", d))
                 .font(.system(size: 18, weight: .semibold, design: .rounded)).monospacedDigit()
                 .foregroundStyle(d < -0.5 ? Color.orange : (d > 0.5 ? Color.green : Color.primary))
