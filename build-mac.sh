@@ -8,15 +8,13 @@ VERSION=$(<VERSION)
 # Fertige Pakete (packaging/) bekommen eine eigene, endgültige Kennung.
 BUNDLE_ID="${COUCHPEGEL_BUNDLE_ID:-com.example.volumizer}"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p build/cache "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R Volumizer/*.lproj Volumizer/AppIcon.icns browser-extension "$APP/Contents/Resources/"
 find "$APP" -name .DS_Store -delete
 
-swiftc -O -parse-as-library -swift-version 5 \
-  -target arm64-apple-macos14.2 \
-  -module-name Volumizer \
-  Volumizer/*.swift \
-  -o "$APP/Contents/MacOS/Couchpegel"
+# Erst in den Cache, dann kopieren: das Signieren ändert die Datei in der App
+tools/swiftc-cached.sh build/cache/app Volumizer build/cache/Couchpegel Volumizer/*.swift
+cp build/cache/Couchpegel "$APP/Contents/MacOS/Couchpegel"
 
 # Kennung und Zertifikat behalten den alten Namen Volumizer: daran hängen die macOS-Erlaubnisse und Einstellungen.
 sed -e 's/$(EXECUTABLE_NAME)/Couchpegel/' \
