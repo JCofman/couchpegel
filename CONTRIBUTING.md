@@ -7,6 +7,7 @@ Couchpegel has one goal: a relaxed film evening without adjusting the volume. Ch
 ```bash
 ./build-mac.sh      # builds build/Couchpegel.app
 ./tests/run.sh      # offline tests for sound balance and repeated ads
+./tests/extension.sh  # tests for the Chrome extension, needs Google Chrome
 ```
 
 The tests use the German system voice "Anna". For the Chrome extension, run `python3 -m http.server 8000` in the project folder and open `http://netflix.localhost:8000/tests/extension.html`, then the same page on `primevideo.localhost` and `youtube.localhost`. Every line should start with `OK`.
